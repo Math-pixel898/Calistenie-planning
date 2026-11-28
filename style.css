@@ -519,3 +519,94 @@ body.avec-barre .nav-bas { display: none; }
 .carte.etirements { background: linear-gradient(135deg, var(--accent-doux), transparent 80%), var(--carte); }
 .carte.etirements.replie { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: var(--carte); }
 .petit-lien { font-size: 0.82rem; padding: 2px 0 0; }
+
+/* =====================================================================
+   PROPOSITION DE DESIGN (copie de test)
+   ===================================================================== */
+/* Aujourd'hui */
+.jour-hero { border: 1.5px solid var(--accent); background: linear-gradient(160deg, var(--accent-doux), transparent 65%), var(--carte); }
+.hero-haut { display: flex; justify-content: space-between; margin-bottom: 4px; }
+.jour-hero h2 { margin: 6px 0 2px; }
+.hero-liste { margin: 4px 0 10px; }
+.jour-hero .bouton { margin: 4px 0 0; }
+.hero-fini { font-weight: 700; color: var(--vert); margin: 6px 0 0; }
+
+/* Propositions compactes */
+.liste-propositions { padding: 4px 16px; }
+.proposition-compacte { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--bord); }
+.proposition-compacte:first-child { border-top: 0; }
+.pc-texte { display: flex; flex-direction: column; min-width: 0; }
+.pc-exo { font-size: 0.8rem; color: var(--texte-doux); }
+.pc-texte strong { font-size: 1rem; }
+.proposition-compacte.monter .pc-texte strong { color: var(--vert); }
+.proposition-compacte.baisser .pc-texte strong { color: var(--orange); }
+.pc-actions { display: flex; gap: 6px; }
+.pc-actions .bouton { width: auto; margin: 0; padding: 9px 12px; font-size: 0.85rem; }
+.pc-pourquoi { grid-column: 1 / -1; }
+.pc-pourquoi summary { font-size: 0.82rem; padding: 0; }
+.pc-pourquoi p { font-size: 0.88rem; color: var(--texte-doux); margin: 6px 0 0; }
+
+/* La semaine en liste resserrée */
+.semaine .bilan { margin-top: 10px; }
+.jours { margin-top: 12px; border-top: 1px solid var(--bord); }
+.jour { display: grid; grid-template-columns: 58px 1fr; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--bord); }
+.jour:last-child { border-bottom: 0; }
+.jour-tete { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding-top: 10px; }
+.jour-tete .badge { margin: 2px 0 0; font-size: 0.6rem; padding: 1px 6px; }
+.jour-tete .coche { color: var(--vert); font-weight: 800; }
+.jour.repos { padding: 6px 0; }
+.jour.repos .jour-tete { flex-direction: row; gap: 6px; padding-top: 0; align-items: baseline; color: var(--texte-doux); }
+.jour.repos .jour-corps { font-size: 0.85rem; }
+.jour.aujourdhui .jour-tete strong { color: var(--accent); }
+.jour.passe:not(.aujourdhui) .jour-tete { opacity: 0.6; }
+.jour .lien-seance { padding: 8px 0; }
+.jour .ligne-decaler { margin-left: 44px; }
+.jour .element + .element { border-top: 1px dashed var(--bord); }
+details.rappels > summary h3 { font-size: 0.95rem; }
+
+/* Échauffement compact */
+.echauffement.compacte { padding: 12px 16px; }
+.ech-ligne { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.ech-boutons { display: flex; gap: 6px; flex-shrink: 0; }
+.ech-boutons .bouton { width: auto; margin: 0; padding: 9px 12px; font-size: 0.85rem; }
+.echauffement.compacte details { margin-top: 6px; }
+.echauffement.compacte summary { font-size: 0.85rem; }
+
+/* Fiche : bande de chiffres */
+.bande-chiffres {
+  display: flex; align-items: stretch; margin-bottom: 14px;
+  background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); box-shadow: var(--ombre);
+}
+.bande-chiffres > div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px 6px; text-align: center; }
+.bande-chiffres > div + div { border-left: 1px solid var(--bord); }
+.bande-chiffres .valeur { font-size: 1.7rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.bande-chiffres .valeur small { font-size: 0.85rem; font-weight: 700; color: var(--texte-doux); }
+.bande-chiffres .etiquette { margin-top: 3px; text-transform: none; letter-spacing: 0; font-size: 0.78rem; font-weight: 600; }
+.bande-chiffres .principal { flex: 1.4; }
+.bande-chiffres .principal .valeur { font-size: 2.3rem; color: var(--accent); }
+.petit-texte { font-size: 0.8rem; margin-top: 6px; }
+
+/* Semaine : durée et avancement sous le nom de la séance */
+.jour .ls-meta { display: block; font-size: .85rem; }
+.jour .ls-meta .sep { display: none; }
+
+/* Séances ratées regroupées */
+.a-rattraper { background: var(--orange-doux); }
+.a-rattraper h3 { margin: 0 0 .4rem; }
+.ar-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .55rem 0; border-top: 1px solid var(--bord); }
+.ar-ligne:first-of-type { border-top: 0; }
+.ar-texte { flex: 1 1 10rem; display: flex; flex-direction: column; line-height: 1.25; }
+.ar-texte .doux { font-size: .85rem; }
+.ar-actions { display: flex; gap: .4rem; }
+.ar-ligne > :not(.ar-texte):not(.ar-actions) { flex-basis: 100%; }
+
+/* Semaine : icône à gauche, nom + durée empilés à droite ; « Décaler » sur la ligne de la durée */
+.jour .lien-seance > span:first-child { display: grid; grid-template-columns: auto 1fr; align-items: center; }
+.jour .lien-seance .icone-cat { grid-row: span 2; }
+.jour .ligne-decaler:has(> span:empty:first-child) { margin-top: -1.9em; margin-left: auto; width: max-content; position: relative; }
+.a-rattraper { margin-top: 14px; }
+.ar-actions { align-items: center; gap: .8rem; }
+.ar-actions .lien { color: var(--texte-doux); font-size: .9rem; }
+
+/* La durée d'une séance ne se coupe jamais en deux (« ~23 » / « min ») */
+.lien-seance .ls-meta { white-space: nowrap; }

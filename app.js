@@ -154,6 +154,14 @@ function texteReposExact(exo) {
   return t % 60 === 0 ? `${t / 60} min` : `${Math.floor(t / 60)} min ${String(t % 60).padStart(2, "0")}`;
 }
 
+// Repos en version courte pour la bande de chiffres : "45 s", "1 min", "1:30"
+function reposCourt(exo) {
+  const t = reposConseille(exo);
+  if (t < 60) return `${t}<small> s</small>`;
+  if (t % 60 === 0) return `${t / 60}<small> min</small>`;
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+}
+
 // "60-90 s" ou "1-2 min"
 function texteRepos([a, b]) {
   if (a % 60 === 0 && b % 60 === 0) return a === b ? `${a / 60} min` : `${a / 60}-${b / 60} min`;
@@ -458,8 +466,20 @@ function propositionsEnAttente() {
 }
 
 // Carte HTML d'une analyse (avec boutons si un changement est proposé)
-function carteAnalyse(idExo, a) {
+function carteAnalyse(idExo, a, compact = false) {
   if (!a) return "";
+  if (compact) {
+    const exoC = PROGRAMME.exercices[idExo];
+    const ton = { monter: "monter", baisser: "baisser", rester: "" }[a.sens];
+    return `<div class="proposition-compacte ${ton}">
+        <div class="pc-texte"><span class="pc-exo">${esc(exoC.nom)}</span><strong>${esc(a.titre)}</strong></div>
+        <div class="pc-actions">
+          <button class="bouton petit" data-accepter="${idExo}">Accepter</button>
+          <button class="bouton petit secondaire" data-ignorer="${idExo}" aria-label="Ignorer">Ignorer</button>
+        </div>
+        <details class="pc-pourquoi"><summary>Pourquoi ?</summary><p>${esc(a.raison)}</p></details>
+      </div>`;
+  }
   const exo = PROGRAMME.exercices[idExo];
   const classe = { monter: "proposition monter", baisser: "proposition baisser", rester: "proposition" }[a.sens];
   let boutons = "";
@@ -772,15 +792,20 @@ function carteBilanSemaine() {
 
 // Cartes « séance ratée » en haut du planning
 function cartesRatees() {
-  return seancesRatees().map((el, k) => `<div class="carte rappel">
-      <h3>📌 Séance ratée : ${esc(nomElement(el))}</h3>
-      <p class="doux">Prévue ${el.jour === el.jourPrevu ? "" : "(après décalage) "}le ${el.jour}. Tu veux la décaler ?</p>
-      <div class="rangee">
-        <button class="bouton petit" data-ouvrir="rate-${k}">Décaler</button>
-        <button class="bouton petit secondaire" data-laisser="${esc(cleSautee(el))}">Laisser tomber</button>
-      </div>
-      ${formulaireDecaler(el, "rate-" + k)}
-    </div>`).join("");
+  const ratees = seancesRatees();
+  if (!ratees.length) return "";
+  return `<div class="carte a-rattraper">
+      <h3>📌 À rattraper · ${ratees.length}</h3>
+      ${ratees.map((el, k) => `<div class="ar-ligne">
+          <div class="ar-texte"><strong>${esc(nomElement(el))}</strong>
+            <span class="doux">prévue le ${el.jour}${el.jour === el.jourPrevu ? "" : " (après décalage)"}</span></div>
+          <div class="ar-actions">
+            <button class="bouton petit secondaire" data-ouvrir="rate-${k}">Décaler</button>
+            <button class="lien" data-laisser="${esc(cleSautee(el))}">Laisser</button>
+          </div>
+          ${formulaireDecaler(el, "rate-" + k)}
+        </div>`).join("")}
+    </div>`;
 }
 
 /* ---------------------------------------------------------------------
@@ -1159,7 +1184,7 @@ function lienSeance(idSeance, dateISO = aujourdhuiISO()) {
   const total = exercicesDe(idSeance).length;
   const etat = faits === 0 ? "" : faits >= total ? " · ✅" : ` · ${faits}/${total}`;
   return `<a class="lien-seance" href="#/seance/${idSeance}">
-      <span><span class="icone-cat">${cat.emoji}</span>${esc(s.nom)} <span class="doux">· ~${dureeSeance(idSeance)} min${etat}</span></span>
+      <span><span class="icone-cat">${cat.emoji}</span>${esc(s.nom)} <span class="ls-meta doux"><span class="sep">· </span>~${dureeSeance(idSeance)} min${etat}</span></span>
       <span class="fleche">›</span>
     </a>`;
 }
@@ -1168,53 +1193,88 @@ function lienSeance(idSeance, dateISO = aujourdhuiISO()) {
 function pagePlanning() {
   const aujourdhui = jourDuJour();
   const phase = enPhaseDebut()
-    ? `Phase de reprise : séries réduites jusqu'à la fin de la semaine ${REGLES.semainesPhaseDebut}.`
-    : "Phase complète : nombre de séries normal.";
-
-  let html = cartesDouleur() + carteRappelSauvegarde() + cartesRatees();
-
-  const props = propositionsEnAttente();
-  if (props.length) {
-    html += `<h2 class="section">Propositions d'ajustement</h2>`;
-    html += props.map(([id, a]) => carteAnalyse(id, a)).join("");
-  }
-
-  html += `<div class="carte"><h2>Semaine ${semaineEnCours()}</h2><div class="doux">${phase}</div>${carteBilanSemaine()}</div>`;
-
-  // La semaine du lundi au dimanche, aujourd'hui encadré
+    ? `Reprise : séries réduites jusqu'à la fin de la semaine ${REGLES.semainesPhaseDebut}`
+    : "Séries complètes";
   const lundi = lundiDe();
   const plan = planSemaine(lundi);
+  const dateAujourdhui = aujourdhuiISO();
+
+  let html = cartesDouleur() + carteRappelSauvegarde();
+
+  // --- Aujourd'hui ---
+  const duJour = plan[aujourdhui];
+  // Prochaine séance à faire : on saute un élément dont une des séances est finie
+  // (ex. « Dos barre OU maison » : si la maison est faite, l'élément est fait).
+  // Si une séance du choix est commencée, c'est elle qu'on continue.
+  const finie = id => exercicesDe(id).every(faitAujourdhui);
+  // (on regarde la séance notée, car un exercice peut être commun : superman est dans les 2 séances dos)
+  const commencee = id => entreesDuJour(dateAujourdhui).some(e => e.seance === id);
+  const prochaine = duJour
+    .filter(el => !el.seances.some(finie))
+    .map(el => el.seances.find(commencee) || el.seances[0])[0];
+  html += `<section class="carte jour-hero">
+      <div class="hero-haut">
+        <span class="etiquette">Aujourd'hui · ${dateCourte(dateAujourdhui + "T12:00:00")}</span>
+        <span class="etiquette">Semaine ${semaineEnCours()}</span>
+      </div>`;
+  if (!duJour.length) {
+    const suite = JOURS.slice(JOURS.indexOf(aujourdhui) + 1).find(j => plan[j].length);
+    html += `<h2>Repos 😴</h2><p class="doux">${suite ? `Prochaine séance : ${suite} (${plan[suite].map(nomElement).join(", ")}).` : "Pas d'autre séance cette semaine."}</p>`;
+  } else {
+    html += `<div class="hero-liste">`;
+    duJour.forEach((el, k) => {
+      html += `<div class="element">${el.seances.map((id, n) => (n > 0 ? `<div class="ou">ou</div>` : "") + lienSeance(id, dateAujourdhui)).join("")}</div>`;
+    });
+    html += `</div>`;
+    html += prochaine
+      ? `<a class="bouton" href="#/seance/${prochaine}">▶ ${commencee(prochaine) ? "Continuer" : "Commencer"} : ${esc(PROGRAMME.seances[prochaine].nom)}</a>`
+      : `<p class="hero-fini">✅ Tout est fait pour aujourd'hui</p>`;
+  }
+  html += `</section>`;
+  html += cartesRatees(); // séances ratées : juste sous la carte du jour
+
+  // --- Propositions (compactes) ---
+  const props = propositionsEnAttente();
+  if (props.length) {
+    html += `<h2 class="section">Propositions · ${props.length}</h2><div class="carte liste-propositions">`;
+    html += props.map(([id, an]) => carteAnalyse(id, an, true)).join("");
+    html += `</div>`;
+  }
+
+  // --- La semaine ---
+  html += `<h2 class="section">Cette semaine</h2>
+    <div class="carte semaine">
+      <div class="doux">${phase}</div>
+      ${carteBilanSemaine()}
+      <div class="jours">`;
   for (const jour of JOURS) {
     const elements = plan[jour];
     const dateJour = dateDuJour(lundi, jour);
-    const passe = dateJour < aujourdhuiISO();
-    const classes = ["carte"];
+    const classes = ["jour"];
     if (jour === aujourdhui) classes.push("aujourdhui");
-    if (elements.length === 0) classes.push("repos");
-    if (passe) classes.push("passe");
+    if (!elements.length) classes.push("repos");
+    if (dateJour < dateAujourdhui) classes.push("passe");
     const toutFait = elements.length > 0 && elements.every(el => elementFait(el, lundi));
-
-    html += `<section class="${classes.join(" ")}">
-        <h3>${majuscule(jour)} <span class="doux date-jour">${dateCourte(dateJour + "T12:00:00").replace(/^\S+ /, "")}</span>
-          ${jour === aujourdhui ? '<span class="badge">Aujourd\'hui</span>' : ""}
-          ${PROGRAMME.joursFacultatifs.includes(jour) ? '<span class="badge gris">Facultatif</span>' : ""}
-          ${toutFait ? "✅" : ""}
-        </h3>`;
-    if (elements.length === 0) html += `<div class="doux">Repos 😴</div>`;
+    html += `<div class="${classes.join(" ")}">
+        <div class="jour-tete"><strong>${majuscule(jour.slice(0, 3))}</strong>
+          <span class="doux">${new Date(dateJour + "T12:00:00").getDate()}</span>
+          ${PROGRAMME.joursFacultatifs.includes(jour) ? '<span class="badge gris">facultatif</span>' : ""}
+          ${toutFait ? '<span class="coche">✓</span>' : ""}
+        </div>
+        <div class="jour-corps">`;
+    if (!elements.length) html += `<span class="doux">Repos</span>`;
     elements.forEach((el, k) => {
       const idForm = `dec-${jour}-${k}`;
-      html += `<div class="element">`;
-      html += el.seances.map((id, n) => (n > 0 ? `<div class="ou">— ou —</div>` : "") + lienSeance(id, dateJour)).join("");
-      html += `<div class="ligne-decaler">
-          ${el.jour !== el.jourPrevu ? `<span class="doux">↪ décalée du ${el.jourPrevu}</span>` : "<span></span>"}
-          <button class="lien" data-ouvrir="${idForm}">Décaler</button>
-        </div>${formulaireDecaler(el, idForm)}</div>`;
+      html += `<div class="element">${el.seances.map((id, n) => (n > 0 ? `<div class="ou">ou</div>` : "") + lienSeance(id, dateJour)).join("")}
+        <div class="ligne-decaler">${el.jour !== el.jourPrevu ? `<span class="doux">↪ décalée du ${el.jourPrevu}</span>` : "<span></span>"}
+          <button class="lien" data-ouvrir="${idForm}">Décaler</button></div>${formulaireDecaler(el, idForm)}</div>`;
     });
-    html += `</section>`;
+    html += `</div></div>`;
   }
+  html += `</div></div>`;
 
-  html += `<div class="carte"><h3>Rappels</h3><ul class="doux">
-      ${REGLES.rappels.map(r => `<li>${esc(r)}</li>`).join("")}</ul></div>`;
+  html += `<details class="carte rappels"><summary><h3>Rappels</h3></summary><ul class="doux">
+      ${REGLES.rappels.map(r => `<li>${esc(r)}</li>`).join("")}</ul></details>`;
   return { titre: "Planning", html, apres: () => { brancherPropositions(); brancherDouleurs(); brancherRappelSauvegarde(); brancherDecalages(); } };
 }
 
@@ -1239,6 +1299,19 @@ function carteEchauffement(seance) {
     return `<div class="carte echauffement replie">
         <span>${etat === "fait" ? "✅ Échauffement fait aujourd'hui" : "⏭️ Échauffement passé"}</span>
         <button class="lien" id="ech-commencer">${etat === "fait" ? "Refaire" : "Le faire"}</button>
+      </div>`;
+  }
+  if (cours === null) {
+    return `<div class="carte echauffement compacte">
+        <div class="ech-ligne">
+          <div><strong>🔥 ${esc(ech.nom)}</strong><div class="doux">${ech.mouvements.length} mouvements · ~${Math.ceil(total / 60)} min</div></div>
+          <div class="ech-boutons">
+            <button class="bouton petit" id="ech-commencer">▶ Lancer</button>
+            <button class="bouton petit secondaire" id="ech-passer">Passer</button>
+          </div>
+        </div>
+        <details><summary>Voir les mouvements</summary><ol class="mouvements">${ech.mouvements.map(m => `
+          <li><strong>${esc(m.nom)}</strong> <span class="doux">· ${m.secondes} s</span><br><span class="doux">${esc(m.consigne)}</span></li>`).join("")}</ol></details>
       </div>`;
   }
   return `<div class="carte echauffement">
@@ -1387,7 +1460,7 @@ function pageSeance(idSeance) {
   const premier = ids.find(id => !faitAujourdhui(id));
   html += premier
     ? `<a class="bouton" href="#/exo/${idSeance}/${premier}">▶ ${faits ? "Continuer" : "Commencer"} la séance</a>
-       <p class="doux">Les exercices s'enchaînent : tu valides, une pause de ${Math.round((REGLES.reposEntreExercices || 60) / 60 * 10) / 10 === 1 ? "1 minute" : (REGLES.reposEntreExercices || 60) + " s"} démarre, puis le suivant s'ouvre tout seul.</p>`
+       <p class="doux petit-texte centre">Enchaînement automatique : tu valides → ${Math.round((REGLES.reposEntreExercices || 60) / 60 * 10) / 10 === 1 ? "1 min" : (REGLES.reposEntreExercices || 60) + " s"} de pause → exercice suivant.</p>`
     : `<div class="carte succes centre"><h3>${etirementsDe(idSeance).length && !etatEtirements(idSeance) ? "Exercices terminés 🎉 Place aux étirements 👇" : "Séance terminée aujourd'hui 🎉"}</h3></div>`;
 
   ids.forEach((idExo, i) => {
@@ -1773,7 +1846,7 @@ function carteDemonstration(idExo) {
       <h3>Démonstration</h3>
       ${dessin}
       <a class="bouton secondaire petit lien-video" href="${lienVideo}" target="_blank" rel="noopener noreferrer">▶ Voir des vidéos sur YouTube</a>
-      <p class="doux">Ouvre une recherche YouTube sur « ${esc(recherche)} ». Je n'ai pas vérifié les vidéos : choisis-en une claire, de préférence par un coach.</p>
+      <p class="doux petit-texte">Recherche « ${esc(recherche)} » — vidéos non vérifiées, préfère celles d'un coach.</p>
     </div>`;
 }
 
@@ -1804,12 +1877,12 @@ function pageExercice(idSeance, idExo, juste) {
 
   let html = cartesDouleur(seance.categorie);
 
-  html += `<div class="grille">
-      <div class="case"><div class="etiquette">Séries</div><div class="valeur">${p.series}</div></div>
-      <div class="case"><div class="etiquette">${u}</div><div class="valeur">${p.objectif}</div></div>
-      <div class="case"><div class="etiquette">Repos</div><div class="valeur">${texteReposExact(exo)}</div></div>
-      <div class="case"><div class="etiquette">${avecCharge(exo) ? "Réglage" : "Côtés"}</div>
-        <div class="valeur">${avecCharge(exo) ? "≈ " + kg(p.chargeKg) : (exo.parCote ? "Chacun" : "—")}</div></div>
+  const cote = exo.parCote ? (avecCharge(exo) ? "par main" : "par côté") : "";
+  html += `<div class="bande-chiffres">
+      <div><span class="valeur">${p.series}</span><span class="etiquette">séries</span></div>
+      <div class="principal"><span class="valeur">${p.objectif}${exo.type === "temps" ? " s" : ""}</span><span class="etiquette">${exo.type === "temps" ? "secondes" : "reps"}${cote ? " " + cote : ""}</span></div>
+      ${avecCharge(exo) ? `<div><span class="valeur">${kg(p.chargeKg).replace(" kg", "")}<small> kg</small></span><span class="etiquette">réglage</span></div>` : ""}
+      <div><span class="valeur">${reposCourt(exo)}</span><span class="etiquette">repos</span></div>
     </div>`;
   if (avecCharge(exo)) {
     html += `<div class="carte resistance">
