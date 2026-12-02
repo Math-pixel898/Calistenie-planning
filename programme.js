@@ -56,11 +56,11 @@ const PROGRAMME = {
   planning: {
     lundi:    ["pousser", "abdos", "grip-a"],
     mardi:    [],
-    mercredi: ["jambes", ["dos-barre", "dos-maison"], "grip-b"],
+    mercredi: ["jambes", "grip-b"],
     jeudi:    [],
     vendredi: ["bras", "grip-a"],
     samedi:   ["jambes", "abdos"],   // jour facultatif
-    dimanche: []
+    dimanche: [["dos-barre", "dos-maison"]]   // dos le dimanche (mercredi = cours, dur de sortir)
   },
   joursFacultatifs: ["samedi"],
 
