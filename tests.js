@@ -127,11 +127,41 @@ const baisse = l => l.a.sens === "baisser";
 
 /* ---------- 6. Gripper au maximum ---------- */
 {
-  const l = scenario("6. Gripper au maximum (12 kg)", "Au maximum du gripper, l'app ne propose plus de monter.",
+  const max = REGLES.chargeMaxKg;
+  const l = scenario(`6. Gripper au maximum (${max} kg = nouveau gripper à fond)`, "Au maximum du nouveau gripper, l'app ne propose plus de monter.",
     "grip-normale", [0, 3, 7, 10, 14].map(j => ({ jour: j })),
-    { preparer: () => { donnees.ajustements["grip-normale"] = { chargeKg: 12, objectif: 7 }; } });
-  verifier(l.every(x => !x.a.changement || (x.a.changement.chargeKg ?? 12) <= 12), "6 — jamais au-dessus de 12 kg");
+    { preparer: () => { donnees.ajustements["grip-normale"] = { chargeKg: max, objectif: 7 }; } });
+  verifier(l.every(x => !x.a.changement || (x.a.changement.chargeKg ?? max) <= max), `6 — jamais au-dessus de ${max} kg`);
   verifier(/maximale/.test(l[4].a.titre), "6 — message « charge maximale atteinte »");
+}
+
+/* ---------- 6 bis. Passage de l'ancien au nouveau gripper ---------- */
+{
+  const l = scenario("6 bis. Gripper : passage au nouveau gripper",
+    "À 11 kg (maximum de l'ancien gripper), au plafond de reps depuis 2 semaines : l'app propose le nouveau gripper (1 tour ½), puis continue par ½ tour.",
+    "grip-normale", [0, 3, 7, 10, 14, 17, 21, 24, 28, 31, 35, 38, 42].map(j => ({ jour: j })),
+    { preparer: () => { donnees.ajustements["grip-normale"] = { chargeKg: 11, objectif: 7 }; } });
+  const passage = l.find(x => x.a.changement?.chargeKg === 12);
+  verifier(passage && /nouveau gripper/.test(passage.a.titre) && /1 tour ½/.test(passage.a.titre), "6 bis — 11 → 12 kg : « Passer au nouveau gripper (1 tour ½) ? »");
+  verifier(passage && /desserre la molette à fond/.test(passage.a.raison), "6 bis — l'app explique comment régler le nouveau gripper");
+  verifier(passage && passage.a.changement.objectif === PROGRAMME.exercices["grip-normale"].objectif, "6 bis — l'objectif revient au départ, comme pour +1 kg");
+  verifier(l.every(x => !x.a.changement?.chargeKg || x.a.changement.chargeKg <= 12 || x.jour > passage.jour), "6 bis — un seul cran à la fois");
+}
+
+/* ---------- 6 ter. Conversion kg <-> tours ---------- */
+{
+  verifier(!reglageGripper(2).nouveau && !reglageGripper(10).nouveau && !reglageGripper(11).nouveau, "6 ter — jusqu'à 11 kg : ancien gripper");
+  verifier(reglageGripper(12).tours === 1.5 && reglageGripper(13).tours === 2 && reglageGripper(14).tours === 2.5, "6 ter — 12 kg = 1 tour ½, 13 kg = 2 tours, 14 kg = 2 tours ½");
+  verifier(reglageGripper(REGLES.chargeMaxKg).tours === REGLES.grippers.nouveauToursMax, "6 ter — le maximum = nouveau gripper à fond (24 tours)");
+  verifier(chargeDepuisTours(1.5) === 12 && chargeDepuisTours(2) === 13, "6 ter — tours → kg : 1 tour ½ = 12 kg, 2 tours = 13 kg");
+  verifier(texteTours(0.5) === "½ tour" && texteTours(1) === "1 tour" && texteTours(1.5) === "1 tour ½" && texteTours(3) === "3 tours", "6 ter — textes des tours");
+  verifier(texteCharge(10) === "10 kg" && texteCharge(12) === "1 tour ½ (nouveau gripper)", "6 ter — texte de la charge selon le gripper");
+  // Baisse : du nouveau gripper (12 kg) on repasse sur l'ancien (11 kg)
+  reinitialiser();
+  donnees.ajustements["grip-normale"] = { chargeKg: 12, objectif: PROGRAMME.exercices["grip-normale"].objectif };
+  seanceFictive("grip-normale", 0, { series: null, resultat: "dur" });
+  const b = analyser("grip-normale");
+  verifier(b.changement?.chargeKg === 11 && /ancien gripper/.test(b.raison), "6 ter — « Trop dur » au nouveau gripper (12 kg) : retour à l'ancien à 11 kg");
 }
 
 /* ---------- 8. Plafond -> variante plus dure ---------- */

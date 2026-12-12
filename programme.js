@@ -71,8 +71,21 @@ const PROGRAMME = {
     joursReposEntre: { grip: 1 }, // au moins 1 jour de repos entre deux séances de grip (vérifié quand tu décales)
     seancesAuTopAvantMonter: 4,  // ... ET au moins 4 séances réussies (sécurité si tu as sauté des séances)
     reposEntreExercices: 60,     // pause automatique (secondes) avant d'enchaîner sur l'exercice suivant
-    plusPetitCranKg: 1,          // ⚠️ à vérifier sur TON gripper (peut-être 0,5 kg)
-    chargeMaxKg: 12,             // maximum de ton gripper
+    plusPetitCranKg: 1,          // +1 kg à la fois (= ½ tour de molette sur le nouveau gripper)
+    chargeMaxKg: 57,             // maximum du nouveau gripper (24 tours), en kg « de l'ancien »
+
+    // DEUX GRIPPERS. Les kg de l'app sont ceux de l'ANCIEN gripper (il monte jusqu'à ~11 kg).
+    // Au-delà, on prend le NOUVEAU (10-60 kg, environ 24 tours de molette du minimum au maximum).
+    // D'après ton ressenti (8 reps sur l'ancien à 10 kg ≈ 10 reps sur le nouveau au minimum),
+    // le nouveau, molette desserrée à fond, vaut environ 9 kg de l'ancien,
+    // et 1 tour ≈ 2 kg (½ tour = 1 kg). Exemples : 12 kg -> 1 tour ½ ; 13 kg -> 2 tours.
+    // ⚠️ Estimations : on les ajustera avec tes séances.
+    grippers: {
+      ancienMaxKg: 11,           // jusqu'à 11 kg : ancien gripper
+      nouveauDepartKg: 9,        // nouveau gripper, molette desserrée à fond ≈ 9 kg de l'ancien
+      nouveauKgParTour: 2,       // 1 tour de molette ≈ 2 kg
+      nouveauToursMax: 24        // tours du minimum (10 kg) au maximum (60 kg)
+    },
 
     // Gripper : nom du niveau de résistance selon le réglage en kg
     niveauxResistance: {

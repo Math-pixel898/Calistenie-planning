@@ -134,8 +134,43 @@ const exercicePrecedent = idExo => Object.keys(donnees.remplacements || {}).find
 const avecCharge = exo => exo.chargeKg !== undefined;
 
 // Gripper : "Haute résistance", "Résistance moyenne"... selon le réglage en kg
+// ----- Deux grippers -----
+// Les charges sont notées en kg de l'ANCIEN gripper. Au-delà de son maximum,
+// l'app indique le NOUVEAU gripper et le nombre de tours de molette (voir programme.js).
+function reglageGripper(chargeKg) {
+  const g = REGLES.grippers;
+  if (!g || chargeKg <= g.ancienMaxKg) return { nouveau: false };
+  const tours = Math.round((chargeKg - g.nouveauDepartKg) / g.nouveauKgParTour * 2) / 2; // arrondi au ½ tour
+  return { nouveau: true, tours: Math.min(g.nouveauToursMax, Math.max(0, tours)) };
+}
+const chargeDepuisTours = tours => REGLES.grippers.nouveauDepartKg + tours * REGLES.grippers.nouveauKgParTour;
+
+// "½ tour", "1 tour", "1 tour ½", "2 tours"
+function texteTours(t) {
+  const entier = Math.floor(t), demi = t - entier >= 0.5;
+  if (entier === 0) return demi ? "½ tour" : "0 tour";
+  return `${entier} tour${entier > 1 ? "s" : ""}${demi ? " ½" : ""}`;
+}
+
+// Charge en texte court : "10 kg" (ancien gripper) ou "1 tour ½ (nouveau gripper)"
+function texteCharge(chargeKg) {
+  const r = reglageGripper(chargeKg);
+  return r.nouveau ? `${texteTours(r.tours)} (nouveau gripper)` : kg(chargeKg);
+}
+
 function texteResistance(chargeKg) {
-  return REGLES.niveauxResistance?.[String(chargeKg)] || "Réglage ajusté";
+  const r = reglageGripper(chargeKg);
+  if (r.nouveau) return `Nouveau gripper : ${texteTours(r.tours)}`;
+  const niveau = REGLES.niveauxResistance?.[String(chargeKg)] || "Réglage ajusté";
+  return REGLES.grippers ? `Ancien gripper · ${niveau}` : niveau;
+}
+
+// Phrase ajoutée quand on change de gripper (montée ou baisse)
+function phraseChangementGripper(avant, apres) {
+  const ra = reglageGripper(avant), rb = reglageGripper(apres);
+  if (!ra.nouveau && rb.nouveau) return ` Ton ancien gripper ne monte pas plus haut : prends le nouveau, desserre la molette à fond, puis tourne de ${texteTours(rb.tours)}.`;
+  if (ra.nouveau && !rb.nouveau) return ` On repasse sur l'ancien gripper, réglé à ${kg(apres)}.`;
+  return "";
 }
 const unite = exo => exo.type === "temps" ? "s" : "reps";
 
@@ -331,8 +366,8 @@ function analyser(idExo) {
     if (avecCharge(exo) && p.objectif - pas < depart) {
       const nouvelle = Math.max(0, +(p.chargeKg - REGLES.plusPetitCranKg).toFixed(2));
       return { ...base, traitee, sens: "baisser",
-        titre: `Baisser à ${kg(nouvelle)} ?`,
-        raison: `${pourquoi} Tu es déjà au minimum de reps (${p.objectif}) : on baisse d'un cran (${kg(p.chargeKg)} → ${kg(nouvelle)}). Les tendons s'adaptent lentement : mieux vaut un peu trop facile qu'un peu trop dur.`,
+        titre: `Baisser à ${texteCharge(nouvelle)} ?`,
+        raison: `${pourquoi} Tu es déjà au minimum de reps (${p.objectif}) : on baisse d'un cran (${texteCharge(p.chargeKg)} → ${texteCharge(nouvelle)}).${phraseChangementGripper(p.chargeKg, nouvelle)} Les tendons s'adaptent lentement : mieux vaut un peu trop facile qu'un peu trop dur.`,
         changement: { chargeKg: nouvelle } };
     }
     const nouvel = Math.max(1, p.objectif - pas);
@@ -372,12 +407,14 @@ function analyser(idExo) {
         if (p.chargeKg >= REGLES.chargeMaxKg) {
           return { ...base, traitee: traitee || "info", sens: "rester",
             titre: "Charge maximale atteinte",
-            raison: `Tu es au maximum du gripper (${kg(REGLES.chargeMaxKg)}). Pour continuer : ouvre plus lentement, tiens plus longtemps, ou garde ce niveau.` };
+            raison: `Tu es au maximum du gripper (${texteCharge(REGLES.chargeMaxKg)}). Pour continuer : ouvre plus lentement, tiens plus longtemps, ou garde ce niveau.` };
         }
         const nouvelle = Math.min(REGLES.chargeMaxKg, +(p.chargeKg + REGLES.plusPetitCranKg).toFixed(2));
         return { ...base, traitee, sens: "monter",
-          titre: `Monter à ${kg(nouvelle)} ?`,
-          raison: `Tu fais ${obj} ${u} sur toutes les séries depuis ${jours} jours (${nb} séances). On monte d'un cran (${kg(p.chargeKg)} → ${kg(nouvelle)}) et l'objectif revient à ${depart} ${u}. Tu remonteras ensuite les reps une par une.`,
+          titre: !reglageGripper(p.chargeKg).nouveau && reglageGripper(nouvelle).nouveau
+            ? `Passer au nouveau gripper (${texteTours(reglageGripper(nouvelle).tours)}) ?`
+            : `Monter à ${texteCharge(nouvelle)} ?`,
+          raison: `Tu fais ${obj} ${u} sur toutes les séries depuis ${jours} jours (${nb} séances). On monte d'un cran (${texteCharge(p.chargeKg)} → ${texteCharge(nouvelle)}) et l'objectif revient à ${depart} ${u}.${phraseChangementGripper(p.chargeKg, nouvelle)} Tu remonteras ensuite les reps une par une.`,
           changement: { chargeKg: nouvelle, objectif: depart } };
       }
       return { ...base, traitee, sens: "monter",
@@ -1470,7 +1507,7 @@ function pageSeance(idSeance) {
     html += `<a class="carte ligne-exo ${fait ? "fait" : ""}" href="#/exo/${idSeance}/${idExo}">
         <span class="num">${fait ? "✓" : i + 1}</span>
         <span class="infos"><strong>${esc(exo.nom)}</strong><br>
-          ${estFacile(idExo) ? `<span class="etiquette-facile">version facile</span> ` : ""}<span class="doux">${texteObjectif(idExo)}${avecCharge(exo) ? ` · <strong>${texteResistance(p.chargeKg)}</strong> ≈ ${kg(p.chargeKg)}` : ""} · repos ${texteReposExact(exo)}</span>
+          ${estFacile(idExo) ? `<span class="etiquette-facile">version facile</span> ` : ""}<span class="doux">${texteObjectif(idExo)}${avecCharge(exo) ? ` · <strong>${texteResistance(p.chargeKg)}</strong>${reglageGripper(p.chargeKg).nouveau ? "" : " ≈ " + kg(p.chargeKg)}` : ""} · repos ${texteReposExact(exo)}</span>
         </span>
         <span class="fleche doux">›</span>
       </a>`;
@@ -1881,14 +1918,19 @@ function pageExercice(idSeance, idExo, juste) {
   html += `<div class="bande-chiffres">
       <div><span class="valeur">${p.series}</span><span class="etiquette">séries</span></div>
       <div class="principal"><span class="valeur">${p.objectif}${exo.type === "temps" ? " s" : ""}</span><span class="etiquette">${exo.type === "temps" ? "secondes" : "reps"}${cote ? " " + cote : ""}</span></div>
-      ${avecCharge(exo) ? `<div><span class="valeur">${kg(p.chargeKg).replace(" kg", "")}<small> kg</small></span><span class="etiquette">réglage</span></div>` : ""}
+      ${avecCharge(exo) ? (reglageGripper(p.chargeKg).nouveau
+        ? `<div><span class="valeur">${String(reglageGripper(p.chargeKg).tours).replace(".5", "½").replace(/^0½/, "½")}</span><span class="etiquette">tour${reglageGripper(p.chargeKg).tours > 1 ? "s" : ""}</span></div>`
+        : `<div><span class="valeur">${kg(p.chargeKg).replace(" kg", "")}<small> kg</small></span><span class="etiquette">${REGLES.grippers ? "ancien gripper" : "réglage"}</span></div>`) : ""}
       <div><span class="valeur">${reposCourt(exo)}</span><span class="etiquette">repos</span></div>
     </div>`;
   if (avecCharge(exo)) {
     html += `<div class="carte resistance">
         <div class="etiquette">Résistance</div>
         <div class="niveau-resistance">${texteResistance(p.chargeKg)}</div>
-        <div class="doux">≈ ${kg(p.chargeKg)} · ${esc(REGLES.avertissementKg)}</div>
+        ${reglageGripper(p.chargeKg).nouveau
+          ? `<div>Desserre la molette à fond, puis tourne de <strong>${texteTours(reglageGripper(p.chargeKg).tours)}</strong>.</div>
+             <div class="doux">≈ ${kg(p.chargeKg)} sur l'échelle de l'ancien gripper · ${esc(REGLES.avertissementKg)}</div>`
+          : `<div class="doux">≈ ${kg(p.chargeKg)} · ${esc(REGLES.avertissementKg)}</div>`}
         ${exo.variante ? `<p class="note">${esc(REGLES.avertissementVariante)}</p>` : ""}
       </div>`;
   }
@@ -1944,7 +1986,7 @@ function pageExercice(idSeance, idExo, juste) {
     const r = RESULTATS[entreeJuste.resultat];
     html += `<div class="carte succes">
         <h3>${r.emoji} Enregistré : ${r.texte}</h3>
-        <div class="doux">${entreeJuste.series ? entreeJuste.series.join(" / ") + " " + unite(exo) : "sans détail"}${avecCharge(exo) ? " · " + kg(entreeJuste.chargeKg) : ""}</div>
+        <div class="doux">${entreeJuste.series ? entreeJuste.series.join(" / ") + " " + unite(exo) : "sans détail"}${avecCharge(exo) ? " · " + texteCharge(entreeJuste.chargeKg) : ""}</div>
         <button class="lien" id="annuler">Annuler cet enregistrement</button>
       </div>`;
     html += carteAnalyse(idExo, analyser(idExo));
@@ -1981,7 +2023,7 @@ function pageExercice(idSeance, idExo, juste) {
       <p class="doux">${exo.type === "temps"
         ? `Appuie sur « ▶ Série » en bas : 5 s pour te mettre en place, puis le chrono compte tes ${p.objectif} s${exo.parCote ? " (un côté, puis l'autre)" : ""}, lance le repos et enchaîne la série suivante tout seul.`
         : `Valide tes séries avec le bouton en bas de l'écran (repos de ${mmss(reposConseille(exo))} lancé automatiquement entre deux séries), ou réponds directement ici.`}</p>
-      <p class="doux">Objectif : ${p.series} × ${p.objectif} ${unite(exo)}${exo.parCote ? (avecCharge(exo) ? " par main" : " par côté") : ""}${avecCharge(exo) ? " à " + kg(p.chargeKg) : ""}.</p>
+      <p class="doux">Objectif : ${p.series} × ${p.objectif} ${unite(exo)}${exo.parCote ? (avecCharge(exo) ? " par main" : " par côté") : ""}${avecCharge(exo) ? " à " + texteCharge(p.chargeKg) : ""}.</p>
 
       <fieldset class="douleur">
         <legend>Douleur ?</legend>
@@ -2003,8 +2045,11 @@ function pageExercice(idSeance, idExo, juste) {
             <span class="doux">${unite(exo)}</span></div>`).join("")}
         </div>
         <button class="lien" id="ajouter-serie">+ ajouter une série</button>
-        ${avecCharge(exo) ? `<label for="charge">Charge (kg)</label>
-          <input id="charge" type="number" inputmode="decimal" step="0.5" min="0" value="${p.chargeKg}">` : ""}
+        ${avecCharge(exo) ? (reglageGripper(p.chargeKg).nouveau
+          ? `<label for="charge">Nouveau gripper : tours de molette (depuis le minimum)</label>
+          <input id="charge" data-tours="1" type="number" inputmode="decimal" step="0.5" min="0" max="${REGLES.grippers.nouveauToursMax}" value="${reglageGripper(p.chargeKg).tours}">`
+          : `<label for="charge">Charge (kg)</label>
+          <input id="charge" type="number" inputmode="decimal" step="0.5" min="0" value="${p.chargeKg}">`) : ""}
         <button class="bouton" id="enregistrer-detail">Enregistrer ces chiffres</button>
       </details>
     </div>`;
@@ -2014,7 +2059,7 @@ function pageExercice(idSeance, idExo, juste) {
   const passees = entreesDe(idExo).slice(-5).reverse();
   if (passees.length) {
     html += `<div class="carte"><h3>Dernières fois</h3>${passees.map(e =>
-      `<div class="ligne-histo">${RESULTATS[e.resultat].emoji} ${dateCourte(e.date)} — ${e.series ? e.series.join("/") + " " + unite(exo) : "sans détail"}${e.version === "facile" ? " (facile)" : ""}${e.chargeKg !== undefined && e.chargeKg !== null ? " · " + kg(e.chargeKg) : ""}${e.douleur?.length ? " · 🩹" : ""}</div>`).join("")}
+      `<div class="ligne-histo">${RESULTATS[e.resultat].emoji} ${dateCourte(e.date)} — ${e.series ? e.series.join("/") + " " + unite(exo) : "sans détail"}${e.version === "facile" ? " (facile)" : ""}${e.chargeKg !== undefined && e.chargeKg !== null ? " · " + texteCharge(e.chargeKg) : ""}${e.douleur?.length ? " · 🩹" : ""}</div>`).join("")}
       <a class="lien" href="#/historique/${idExo}">Voir le graphique ›</a></div>`;
   }
 
@@ -2087,7 +2132,12 @@ function brancherSuivi(idSeance, idExo, entreeJuste) {
   const lireDouleur = () => [...document.querySelectorAll('input[name="douleur"]:checked')].map(c => c.value);
   const lireSeries = () => [...document.querySelectorAll(".serie")]
     .map(i => parseInt(i.value, 10)).filter(n => !isNaN(n));
-  const lireCharge = () => avecCharge(exo) ? (parseFloat($("#charge").value) || prevu(idExo).chargeKg) : undefined;
+  const lireCharge = () => {
+    if (!avecCharge(exo)) return undefined;
+    const v = parseFloat($("#charge").value);
+    if ($("#charge").dataset.tours) return isNaN(v) ? prevu(idExo).chargeKg : chargeDepuisTours(v); // tours -> kg
+    return v || prevu(idExo).chargeKg;
+  };
 
   const terminer = infos => {
     enregistrer(Object.assign({ seance: idSeance, exo: idExo, douleur: lireDouleur(), douleurNote: $("#douleur-note").value.trim() }, infos));
