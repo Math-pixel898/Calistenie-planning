@@ -165,6 +165,16 @@ function texteResistance(chargeKg) {
   return REGLES.grippers ? `Ancien gripper · ${niveau}` : niveau;
 }
 
+// Vrais kilos (mesurés au pèse-personne), ou null si on ne les connaît pas pour ce réglage
+function vraisKg(chargeKg) {
+  const g = REGLES.grippers;
+  if (!g) return null;
+  const r = reglageGripper(chargeKg);
+  if (r.nouveau) return Math.round((g.nouveauVraisKgDepart + r.tours * g.nouveauVraisKgParTour) * 2) / 2; // arrondi au ½ kg
+  return g.vraisKgAncien?.[String(chargeKg)] ?? null;
+}
+const texteVraisKg = chargeKg => vraisKg(chargeKg) === null ? "" : `≈ ${kg(vraisKg(chargeKg))} réels`;
+
 // Phrase ajoutée quand on change de gripper (montée ou baisse)
 function phraseChangementGripper(avant, apres) {
   const ra = reglageGripper(avant), rb = reglageGripper(apres);
@@ -1507,7 +1517,7 @@ function pageSeance(idSeance) {
     html += `<a class="carte ligne-exo ${fait ? "fait" : ""}" href="#/exo/${idSeance}/${idExo}">
         <span class="num">${fait ? "✓" : i + 1}</span>
         <span class="infos"><strong>${esc(exo.nom)}</strong><br>
-          ${estFacile(idExo) ? `<span class="etiquette-facile">version facile</span> ` : ""}<span class="doux">${texteObjectif(idExo)}${avecCharge(exo) ? ` · <strong>${texteResistance(p.chargeKg)}</strong>${reglageGripper(p.chargeKg).nouveau ? "" : " ≈ " + kg(p.chargeKg)}` : ""} · repos ${texteReposExact(exo)}</span>
+          ${estFacile(idExo) ? `<span class="etiquette-facile">version facile</span> ` : ""}<span class="doux">${texteObjectif(idExo)}${avecCharge(exo) ? ` · <strong>${texteResistance(p.chargeKg)}</strong>${reglageGripper(p.chargeKg).nouveau ? "" : " · réglage " + kg(p.chargeKg)}${vraisKg(p.chargeKg) !== null ? " (" + texteVraisKg(p.chargeKg) + ")" : ""}` : ""} · repos ${texteReposExact(exo)}</span>
         </span>
         <span class="fleche doux">›</span>
       </a>`;
@@ -1929,8 +1939,10 @@ function pageExercice(idSeance, idExo, juste) {
         <div class="niveau-resistance">${texteResistance(p.chargeKg)}</div>
         ${reglageGripper(p.chargeKg).nouveau
           ? `<div>Desserre la molette à fond, puis tourne de <strong>${texteTours(reglageGripper(p.chargeKg).tours)}</strong>.</div>
-             <div class="doux">≈ ${kg(p.chargeKg)} sur l'échelle de l'ancien gripper · ${esc(REGLES.avertissementKg)}</div>`
-          : `<div class="doux">≈ ${kg(p.chargeKg)} · ${esc(REGLES.avertissementKg)}</div>`}
+             <div><strong>${texteVraisKg(p.chargeKg)}</strong> <span class="doux">(mesuré au pèse-personne, à peu près)</span></div>`
+          : vraisKg(p.chargeKg) !== null
+            ? `<div>Réglage <strong>${kg(p.chargeKg)}</strong> sur la réglette = <strong>${texteVraisKg(p.chargeKg)}</strong> <span class="doux">(mesuré au pèse-personne)</span></div>`
+            : `<div class="doux">≈ ${kg(p.chargeKg)} · ${esc(REGLES.avertissementKg)}</div>`}
         ${exo.variante ? `<p class="note">${esc(REGLES.avertissementVariante)}</p>` : ""}
       </div>`;
   }

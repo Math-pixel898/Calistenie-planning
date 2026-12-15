@@ -156,6 +156,10 @@ const baisse = l => l.a.sens === "baisser";
   verifier(chargeDepuisTours(5.5) === 12 && chargeDepuisTours(6) === 13, "6 ter — tours → kg : 5 tours ½ = 12 kg, 6 tours = 13 kg");
   verifier(texteTours(0.5) === "½ tour" && texteTours(1) === "1 tour" && texteTours(1.5) === "1 tour ½" && texteTours(3) === "3 tours", "6 ter — textes des tours");
   verifier(texteCharge(10) === "10 kg" && texteCharge(12) === "5 tours ½ (nouveau gripper)", "6 ter — texte de la charge selon le gripper");
+  verifier(vraisKg(10) === 14 && vraisKg(11) === 15 && vraisKg(9) === 11 && vraisKg(8) === 9 && vraisKg(2) === 2 && vraisKg(3) === 3.2 && vraisKg(4) === 5,
+    "6 ter — vrais kg de l'ancien gripper (mesurés) : 10 → 14, 11 → 15, 9 → 11, 8 → 9, 2 → 2, 3 → 3,2, 4 → 5");
+  verifier(vraisKg(5) === null, "6 ter — réglage jamais mesuré : pas de vrais kg inventés");
+  verifier(vraisKg(12) >= 16 && vraisKg(12) <= 17.5, "6 ter — nouveau gripper à 5 tours ½ : entre 16 et 17,5 kg réels");
   // Baisse : du nouveau gripper (12 kg) on repasse sur l'ancien (11 kg)
   reinitialiser();
   donnees.ajustements["grip-normale"] = { chargeKg: 12, objectif: PROGRAMME.exercices["grip-normale"].objectif };

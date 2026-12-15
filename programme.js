@@ -85,7 +85,15 @@ const PROGRAMME = {
       ancienMaxKg: 11,           // jusqu'à 11 kg : ancien gripper
       nouveauDepartKg: 1,        // calage : 12 kg -> (12 - 1) / 2 = 5 tours ½
       nouveauKgParTour: 2,       // 1 tour de molette ≈ 2 kg
-      nouveauToursMax: 24        // tours du minimum (10 kg) au maximum (60 kg)
+      nouveauToursMax: 24,       // tours du minimum (10 kg) au maximum (60 kg)
+
+      // VRAIS KILOS, mesurés au pèse-personne (déc. 2026).
+      // Ancien gripper : réglage écrit sur la réglette -> vrais kg (pas de logique régulière, c'est normal).
+      vraisKgAncien: { "2": 2, "3": 3.2, "4": 5, "8": 9, "9": 11, "10": 14, "11": 15 },
+      // Nouveau gripper : il dit vrai au minimum (10 kg), et 5 tours ½ ≈ 16 à 17,5 kg
+      // -> environ 1,2 kg réel par tour.
+      nouveauVraisKgDepart: 10,
+      nouveauVraisKgParTour: 1.2
     },
 
     // Gripper : nom du niveau de résistance selon le réglage en kg
