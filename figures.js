@@ -207,7 +207,7 @@ function formulaireEtape(idFig, etape) {
     ${etape.type === "temps" ? (actif
       ? `<button class="bouton" id="fig-descendu">✋ Je suis redescendu</button>`
       : `<button class="bouton" id="fig-chrono">▶ Chrono de ${etape.objectif} s</button>
-         <p class="doux petit-texte">${PLACEMENT_SECONDES} s pour te placer, puis la tenue est notée toute seule.</p>`) : ""}
+         <p class="doux petit-texte">D'abord ${PLACEMENT_SECONDES} s pour monter et te placer (« +15 s » s'il t'en faut plus). Ensuite le chrono compte ta tenue et la note tout seul. Redescends au signal.</p>`) : ""}
     <div class="essais">${valeurs.map(champ).join("")}</div>
     <details class="figure-douleur"><summary>J'ai eu une douleur</summary>
       <fieldset class="douleur">
@@ -264,6 +264,7 @@ function pageEtape(idFig, idEtape) {
     <div class="carte">
       <h3 class="titre-etape">${esc(etape.nom)}</h3>
       <p class="figure-objectif">🎯 Objectif : <strong>${esc(texteObjectifEtape(etape))}</strong>${record !== null ? `<br><span class="doux">Ton record : ${record}${etape.type === "temps" ? " s" : ""}</span>` : ""}</p>
+      ${etape.type === "temps" ? `<p class="doux">Le temps compte seulement quand tu es <strong>en position</strong> : ni la montée, ni la descente.${etape.series > 1 ? ` Ce sont ${etape.series} essais séparés, avec 1 à 2 min de repos entre chaque.` : ""}</p>` : ""}
       ${!validee && avantManquantes ? `<p class="avertissement">Les étapes d'avant ne sont pas toutes validées : elles te préparent en sécurité.</p>` : ""}
       ${apercuEtape(etape)}
       ${formulaireEtape(idFig, etape)}
