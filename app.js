@@ -42,7 +42,7 @@ function donneesVides() {
     seancesSautees: {},         // { "lundi de la semaine": ["cle@jourPrevu"] } (séance ratée laissée tomber)
     echauffements: {},          // { "2026-11-14": "fait" | "passe" }
     etirementsFaits: {},        // { "2026-11-14": { pousser: "fait" | "passe" } }
-    figures: {},                // onglet Figures : { poirier: { etape, journal } } (voir figures.js)
+    figures: {},                // onglet Figures : { poirier: { journal, validees } } (voir figures.js)
     derniereSauvegarde: null,   // date du dernier export (fichier de sauvegarde)
     rappelSauvegardeMasque: null // jour où tu as appuyé sur « Plus tard »
   };
@@ -2510,7 +2510,7 @@ function pageIntrouvable() {
    8. NAVIGATION
    L'adresse après le # indique la page :
    #/  ·  #/seance/pousser  ·  #/exo/pousser/pompes-diamant  ·
-   #/figures  ·  #/figure/poirier  ·
+   #/figures  ·  #/figure/poirier  ·  #/figure/poirier/monter  ·
    #/historique  ·  #/historique/squat  ·  #/reglages
    "?ok" à la fin = on vient d'enregistrer
    --------------------------------------------------------------------- */
@@ -2524,7 +2524,7 @@ function afficher({ garderDefilement = false } = {}) {
   else if (m[0] === "seance") page = pageSeance(m[1]);
   else if (m[0] === "exo") page = pageExercice(m[1], m[2], options === "ok");
   else if (m[0] === "figures") { page = pageFigures(); onglet = "figures"; }
-  else if (m[0] === "figure") { page = pageFigure(m[1]); onglet = "figures"; }
+  else if (m[0] === "figure") { page = m[2] ? pageEtape(m[1], m[2]) : pageFigure(m[1]); onglet = "figures"; }
   else if (m[0] === "historique") { page = pageHistorique(m[1]); onglet = "historique"; }
   else if (m[0] === "reglages") { page = pageReglages(); onglet = "reglages"; }
   else page = pageIntrouvable();

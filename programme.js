@@ -242,11 +242,10 @@ const PROGRAMME = {
   },
 
   /* ----- Figures (onglet « Figures ») -----
-     Chaque figure = une suite d'étapes. On passe à l'étape suivante quand
-     l'objectif est réussi dans une même journée (l'app le propose, tu choisis).
+     Chaque figure = une suite d'étapes. Une étape est validée quand son
+     objectif est réussi dans une même journée.
        type "temps" : "series" tenues de "objectif" secondes
        type "reps"  : "objectif" réussites d'affilée
-     "etapeDepart" = l'étape proposée tant que tu n'as rien changé.
      Les figures sont à part : elles ne changent RIEN à tes exercices. */
   figures: {
     poirier: {
@@ -256,7 +255,6 @@ const PROGRAMME = {
       duree: "Compte plusieurs mois : souvent entre 3 mois et 1 an. Chacun son rythme.",
       frequence: "3 à 4 fois par semaine, 10 à 15 minutes, quand tu es frais (pas juste après des pompes).",
       echauffement: "poirier",
-      etapeDepart: "monter",
       securite: [
         "Sol plat et non glissant, rien autour de toi sur 2 mètres (meubles, vitres).",
         "Échauffe toujours tes poignets et tes épaules avant.",
