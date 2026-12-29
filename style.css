@@ -610,3 +610,37 @@ details.rappels > summary h3 { font-size: 0.95rem; }
 
 /* La durée d'une séance ne se coupe jamais en deux (« ~23 » / « min ») */
 .lien-seance .ls-meta { white-space: nowrap; }
+
+/* =====================================================================
+   Onglet « Figures »
+   ===================================================================== */
+.progres { display: flex; gap: 4px; margin: 8px 0; }
+.progres span { flex: 1; height: 7px; border-radius: 99px; background: var(--bord); }
+.progres .acquis { background: var(--vert); }
+.progres .courant { background: var(--accent); }
+.carte-figure { display: block; color: inherit; text-decoration: none; }
+.figure-tete { display: flex; align-items: center; gap: 12px; }
+.figure-tete > span:nth-child(2) { flex: 1; }
+.figure-emoji { font-size: 2rem; }
+.etape-actuelle { border: 1.5px solid var(--accent); }
+.etape-actuelle h3 { margin: 2px 0 6px; }
+.etape-actuelle h4, .etape-liste h4 { margin: 16px 0 4px; }
+.figure-objectif { margin: 0 0 4px; }
+.sans-coupure { white-space: nowrap; }
+.figure-liste { margin: 4px 0; padding-left: 20px; }
+.figure-liste li { margin-bottom: 6px; }
+.figure-dessin { max-width: 260px; }
+.essais { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; margin: 10px 0; }
+.essais label { font-size: 0.82rem; }
+.essais input { width: 100%; }
+.figure-douleur { margin: 4px 0 8px; }
+.figure-proposition { margin: 12px 0 0; }
+.titre-etapes { margin: 20px 4px 8px; }
+.etape-ligne, details.carte > summary.etape-ligne { display: flex; align-items: center; justify-content: flex-start; gap: 12px; }
+.etape-ligne > span:nth-child(2) { flex: 1; color: var(--texte); font-weight: 400; }
+.etape-ligne.courante { border: 1.5px solid var(--accent); }
+.etape-ligne .num {
+  flex: none; width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center; font-weight: 800; font-size: 0.9rem;
+  background: var(--accent-doux); color: var(--accent);
+}

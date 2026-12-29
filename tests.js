@@ -229,6 +229,41 @@ const baisse = l => l.a.sens === "baisser";
   html += `</table></div></section>`;
 }
 
+/* ---------- 8. Figures (poirier) : à part, ne touche jamais aux exercices ---------- */
+{
+  donnees = donneesVides();
+  const fig = PROGRAMME.figures.poirier;
+  const etape = id => fig.etapes.find(e => e.id === id);
+  const avant = JSON.stringify([donnees.journal, donnees.ajustements, donnees.remplacements]);
+
+  verifier(fig.etapes[indexEtape("poirier")].id === "monter", "8 — poirier : départ à « Monter au mur »");
+  verifier(new Set(fig.etapes.map(e => e.id)).size === fig.etapes.length, "8 — chaque étape a un identifiant différent");
+  verifier(fig.etapes.every(e => e.comment.length && e.astuces.length && e.erreurs.length && e.objectif > 0), "8 — chaque étape a ses explications et un objectif");
+  verifier(!etapeReussie(etape("monter"), [20, 20, null]), "8 — 2 tenues sur 3 : pas réussi");
+  verifier(!etapeReussie(etape("monter"), [20, 20, 19]), "8 — 19 s au lieu de 20 : pas réussi");
+  verifier(etapeReussie(etape("monter"), [20, 25, 20]), "8 — 3 tenues de 20 s : réussi");
+  verifier(etapeReussie(etape("sortie"), [10]) && !etapeReussie(etape("sortie"), [9]), "8 — sorties : 10 d'affilée");
+
+  enregistrerFigure("poirier", "monter", [20, 20, null]);
+  enregistrerFigure("poirier", "monter", [20, 20, 22]);
+  verifier(donnees.figures.poirier.journal.length === 1, "8 — une seule ligne par étape et par jour");
+  verifier(recordEtape("poirier", "monter") === 22, "8 — record");
+  verifier(propositionFigure("poirier")?.suivante.id === "face-mur", "8 — objectif atteint : on propose l'étape suivante");
+  verifier(fig.etapes[indexEtape("poirier")].id === "monter", "8 — sans ton accord, l'étape ne change pas");
+  propositionFigure("poirier").essai.reste = true;
+  enregistrerFigure("poirier", "monter", [20, 20, 22]);
+  verifier(propositionFigure("poirier") === null, "8 — « Rester ici » : pas reproposé pour les mêmes chiffres");
+  choisirEtape("poirier", "tenir");
+  verifier(!figureReussie("poirier"), "8 — figure pas encore réussie");
+  enregistrerFigure("poirier", "tenir", [30]);
+  verifier(figureReussie("poirier") && propositionFigure("poirier").suivante === null, "8 — 30 s sans mur : figure réussie");
+  enregistrerFigure("poirier", "tenir", [null]);
+  verifier(essaisEtape("poirier", "tenir").length === 0, "8 — des cases vides effacent l'essai du jour");
+  verifier(JSON.stringify([donnees.journal, donnees.ajustements, donnees.remplacements]) === avant,
+    "8 — tes exercices et ta progression ne changent pas");
+  donnees = donneesVides();
+}
+
 /* ---------- Résumé ---------- */
 const nbOk = verifs.filter(v => v.ok).length;
 document.getElementById("resultats").innerHTML =

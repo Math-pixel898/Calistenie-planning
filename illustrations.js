@@ -571,6 +571,63 @@ const ILLUSTRATIONS = (() => {
       ],
       duree: 1.6
     },
+    /* ===================== FIGURES : le poirier ===================== */
+    // Le corps est tête en bas : image plus haute (150) et sol à 140.
+    "fig-pike": {
+      sol: 140, hauteur: 148,
+      legende: "Pieds sur un support, hanches au-dessus des épaules.",
+      accessoires: [{ t: "table", x1: 38, x2: 72, y: 86 }],
+      poses: [{ hanche: [112, 74], tronc: 79, bras: { c: [120, 139], s: -1 }, jambes: { c: [62, 82], s: -1 } }]
+    },
+    "fig-monter": {
+      sol: 140, hauteur: 148,
+      legende: "Position de pompe, puis les pieds montent et les mains reculent vers le mur.",
+      accessoires: [{ t: "mur", x: 40 }],
+      poses: [
+        { ...droit([45, 137], -22), bras: { c: [130, 139], s: 1 } },
+        { ...droit([44, 46], 45), bras: { c: [106, 139], s: 1 } },
+        { ...droit([44, 23], 79), bras: { c: [62, 139], s: 1 } },
+        { ...droit([44, 46], 45), bras: { c: [106, 139], s: 1 } }
+      ],
+      pauses: [0.6, 0.3, 1.5, 0.3], durees: [1.5, 1.5, 1.5, 1.5]
+    },
+    "fig-face-mur": {
+      sol: 140, hauteur: 148,
+      legende: "Face au mur, seuls les orteils le touchent.",
+      accessoires: [{ t: "mur", x: 40 }],
+      poses: [{ ...droit([43, 22], 86), bras: { c: [50, 139], s: 1 } }]
+    },
+    "fig-decoller": {
+      sol: 140, hauteur: 148,
+      legende: "Les pieds quittent le mur quelques secondes, puis reviennent.",
+      accessoires: [{ t: "mur", x: 40 }],
+      poses: [
+        { ...droit([43, 22], 86), bras: { c: [50, 139], s: 1 } },
+        { ...droit([52, 22], 90), bras: { c: [50, 139], s: 1 } }
+      ],
+      pauses: [1, 1.6], duree: 0.9
+    },
+    "fig-lancer": {
+      sol: 140, hauteur: 148,
+      legende: "Une jambe lance, l'autre suit, les talons se posent contre le mur.",
+      accessoires: [{ t: "mur", x: 144 }],
+      poses: [
+        { hanche: [104, 87], tronc: 44, bras: { c: [131, 139], s: 1 }, jambes: [[80, 96], [126, 126]] },
+        { hanche: [119, 78], tronc: 71, bras: { c: [131, 139], s: 1 }, jambes: [[104, 112], [228, 238]] },
+        { hanche: [131, 74], tronc: 90, bras: { c: [131, 139], s: 1 }, jambes: [[279, 279], [279, 279]] }
+      ],
+      pauses: [0.6, 0.1, 1.5], durees: [0.6, 0.6, 1.2]
+    },
+    "fig-libre": {
+      sol: 140, hauteur: 148,
+      legende: "Le corps bouge un peu : les doigts corrigent sans arrêt.",
+      poses: [
+        { ...droit([96, 22], 88), bras: { c: [100, 139], s: 1 } },
+        { ...droit([104, 22], 92), bras: { c: [100, 139], s: 1 } }
+      ],
+      pause: 0.2, duree: 1.1
+    },
+
     /* ===================== GRIP : vidéos seulement ===================== */
     "grip-normale": { recherche: "hand gripper technique" },
     "grip-inversee": { recherche: "hand gripper reverse grip" },

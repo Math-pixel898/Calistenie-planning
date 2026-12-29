@@ -42,6 +42,7 @@ function donneesVides() {
     seancesSautees: {},         // { "lundi de la semaine": ["cle@jourPrevu"] } (séance ratée laissée tomber)
     echauffements: {},          // { "2026-11-14": "fait" | "passe" }
     etirementsFaits: {},        // { "2026-11-14": { pousser: "fait" | "passe" } }
+    figures: {},                // onglet Figures : { poirier: { etape, journal } } (voir figures.js)
     derniereSauvegarde: null,   // date du dernier export (fichier de sauvegarde)
     rappelSauvegardeMasque: null // jour où tu as appuyé sur « Plus tard »
   };
@@ -1009,7 +1010,8 @@ let audio = null; // pour le bip
 // genre : "repos" (par défaut), "prep" (3-2-1 avant de commencer) ou "travail" (maintien chronométré)
 function preparerMinuteur({ titre, secondes, lancer = false, ensuite = null, genre = "repos" }) {
   arreterTic();
-  Object.assign(minuteur, { titre, duree: secondes, fin: null, restant: secondes, ensuite, genre, dernierBip: null });
+  Object.assign(minuteur, { titre, duree: secondes, fin: null, restant: secondes, ensuite, genre, dernierBip: null,
+    ecoule: 0, depart: null }); // ecoule / depart : temps réellement écoulé, hors pauses
   if (lancer) lancerMinuteur(); else dessinerMinuteur();
 }
 
@@ -1020,12 +1022,15 @@ function lancerMinuteur() {
   try { navigator.wakeLock?.request("screen").then(v => { minuteur.verrou = v; }).catch(() => {}); } catch {}
   minuteur.fin = Date.now() + minuteur.restant * 1000;
   minuteur.restant = null;
+  minuteur.depart = Date.now();
   arreterTic();
   minuteur.intervalle = setInterval(tic, 250);
   dessinerMinuteur();
 }
 
 function pauseMinuteur() {
+  minuteur.ecoule += Date.now() - minuteur.depart;
+  minuteur.depart = null;
   minuteur.restant = Math.max(0, Math.ceil((minuteur.fin - Date.now()) / 1000));
   minuteur.fin = null;
   arreterTic();
@@ -1905,7 +1910,7 @@ function animerIllustrations() {
   const t = performance.now() / 1000;
   zones.forEach(svg => {
     const spec = ILLUSTRATIONS[svg.dataset.illustration];
-    if (!spec || spec.poses.length < 2) return;
+    if (!spec || spec.poses.length < 2 || svg.closest("details:not([open])")) return; // dessin replié : inutile
     svg.querySelector(".bonhomme").innerHTML = dessinBonhomme(spec, poseA(spec, t));
   });
   animationEnCours = requestAnimationFrame(animerIllustrations);
@@ -2473,7 +2478,7 @@ function texteDerniereSauvegarde() {
 // Carte de rappel sur le planning : plus de 7 jours (ou jamais) et au moins une séance notée
 function carteRappelSauvegarde() {
   const j = joursDepuisSauvegarde();
-  if (donnees.journal.length === 0) return "";
+  if (donnees.journal.length === 0 && !aDesEssaisFigures()) return "";
   if (j !== null && j <= 7) return "";
   if (donnees.rappelSauvegardeMasque === aujourdhuiISO()) return "";
   return `<div class="carte rappel">
@@ -2505,6 +2510,7 @@ function pageIntrouvable() {
    8. NAVIGATION
    L'adresse après le # indique la page :
    #/  ·  #/seance/pousser  ·  #/exo/pousser/pompes-diamant  ·
+   #/figures  ·  #/figure/poirier  ·
    #/historique  ·  #/historique/squat  ·  #/reglages
    "?ok" à la fin = on vient d'enregistrer
    --------------------------------------------------------------------- */
@@ -2517,6 +2523,8 @@ function afficher({ garderDefilement = false } = {}) {
   if (m.length === 0) page = pagePlanning();
   else if (m[0] === "seance") page = pageSeance(m[1]);
   else if (m[0] === "exo") page = pageExercice(m[1], m[2], options === "ok");
+  else if (m[0] === "figures") { page = pageFigures(); onglet = "figures"; }
+  else if (m[0] === "figure") { page = pageFigure(m[1]); onglet = "figures"; }
   else if (m[0] === "historique") { page = pageHistorique(m[1]); onglet = "historique"; }
   else if (m[0] === "reglages") { page = pageReglages(); onglet = "reglages"; }
   else page = pageIntrouvable();
