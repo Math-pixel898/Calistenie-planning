@@ -141,7 +141,7 @@ function figuresDuJour(date) {
       ${repos}${messagesFigures(date)}
       ${type ? `${idees.length ? `<ul class="idees-figures">${idees.map(i => `<li>${lienIdee(i)}</li>`).join("")}</ul>`
           : `<p class="doux petit-texte">Aujourd'hui, tes muscles sont déjà pris par tes séances d'hier ou de demain : l'équilibre est un meilleur choix.</p>`}
-        <p class="doux petit-texte">${TYPES_FIGURES[type].minutes} min avec l'échauffement${idees.some(i => i.avant) ? ". Si tes répétitions baissent dans la séance qui suit, raccourcis la figure" : ""}.
+        <p class="doux petit-texte">${TYPES_FIGURES[type].minutes} min, sans compter l'échauffement${idees.some(i => i.avant) ? ". Si tes répétitions baissent dans la séance qui suit, raccourcis la figure" : ""}.
           <button class="lien" data-voir-type="${type}">Toutes les figures ${type === "force" ? "de force" : "d'équilibre"}</button></p>` : ""}
     </div>`;
 }

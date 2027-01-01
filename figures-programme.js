@@ -104,10 +104,10 @@ const FIABILITE_FIGURES = {
   faible: "Il existe très peu de guides écrits pour cette figure. L'ordre est logique, mais les chiffres sont des repères : fais-toi aider par un coach."
 };
 
-// Le rythme conseillé (échauffement compris)
+// Le rythme conseillé (sans compter l'échauffement, comme pour les séances)
 const FREQUENCE_FIGURES = {
-  equilibre: "3 à 4 fois par semaine, 20 minutes avec l'échauffement, quand tu es frais.",
-  force: "2 à 3 fois par semaine, 30 minutes avec l'échauffement, au début de ta séance, avec un jour de repos entre deux."
+  equilibre: "3 à 4 fois par semaine, 20 minutes sans compter l'échauffement, quand tu es frais.",
+  force: "2 à 3 fois par semaine, 30 minutes sans compter l'échauffement, au début de ta séance, avec un jour de repos entre deux."
 };
 
 PROGRAMME.figures = (() => {
@@ -436,7 +436,7 @@ PROGRAMME.figures = (() => {
       nom: "Le poirier", niveau: "moyen", type: "equilibre", materiel: "Sans matériel", autreNom: "handstand",
       but: "Tenir en équilibre sur les mains, sans mur.",
       duree: "Compte plusieurs mois : souvent entre 3 mois et 1 an. Chacun son rythme.",
-      frequence: "3 à 4 fois par semaine, 20 minutes avec l'échauffement, quand tu es frais (pas juste après des pompes).",
+      frequence: "3 à 4 fois par semaine, 20 minutes sans compter l'échauffement, quand tu es frais (pas juste après des pompes).",
       echauffement: "poirier",
       securite: [
         "Sol plat et non glissant, rien autour de toi sur 2 mètres (meubles, vitres).",

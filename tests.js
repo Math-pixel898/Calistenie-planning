@@ -347,6 +347,11 @@ const baisse = l => l.a.sens === "baisser";
     remplir("EF"); const [e, f] = [ligneFigures(LUNDI), ligneFigures(plus(LUNDI, 1))];
     return /20 min/.test(e) && !/30 min/.test(e) && /30 min/.test(f) && !/20 min/.test(f);
   });
+  essai("les durées ne comptent jamais l'échauffement, comme tes autres séances", () => ["equilibre", "force"].every(t => {
+    remettre(); choisirFigures(aujourdhuiISO(), t);
+    const textes = [figuresDuJour(aujourdhuiISO()), ...parType(t).map(id => pageFigure(id).html)].map(h => { const d = document.createElement("div"); d.innerHTML = h; return d.textContent; });
+    return textes.every(h => h.includes("sans compter l'échauffement") && !/avec l'échauffement|échauffement compris/.test(h));
+  }));
   essai("le choix va au bon jour, et seulement à lui", () => { remplir("..F"); return surSemaine(d => choixFigures(d) === "force") === "0010000"; });
   essai("changer d'avis remplace le choix", () => { remplir("F"); choisirFigures(LUNDI, "equilibre"); return choixFigures(LUNDI) === "equilibre" && repos() === "0000000"; });
   essai("enlever le choix ne laisse rien", () => { remplir("F"); choisirFigures(LUNDI, null); return choixFigures(LUNDI) === null && JSON.stringify(donnees.figuresSemaine) === "{}"; });
