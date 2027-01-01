@@ -403,6 +403,34 @@ ol.mouvements li.fait { opacity: 0.5; }
 .minuteur-boutons button.principal { flex: 1.7; background: var(--accent); color: var(--accent-texte); }
 body.avec-minuteur { padding-bottom: calc(240px + env(safe-area-inset-bottom)); }
 
+/* ---------- Chrono de la séance de figures (collé sous le titre) ---------- */
+.chrono-seance {
+  position: sticky; z-index: 5; top: calc(58px + env(safe-area-inset-top));
+  display: flex; align-items: center; gap: 8px;
+  box-sizing: border-box; height: 54px; padding: 0 18px;
+  background: var(--carte); border-bottom: 1px solid var(--bord);
+}
+.chrono-seance[hidden] { display: none; }
+body.avec-chrono { --chrono: 54px; }
+body.avec-chrono .lancer-chrono { display: none; }
+.lancer-chrono .bouton { white-space: nowrap; background: var(--type); }
+.lancer-chrono .bouton.secondaire { background: var(--type-doux); color: var(--type); }
+.lancer-chrono small { font-size: 0.86em; white-space: nowrap; }
+.carte.lancer-chrono small { display: block; }
+.chrono-nom { font-size: 0.9rem; font-weight: 700; color: var(--type); }
+.chrono-temps { margin-right: auto; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.chrono-seance button {
+  min-height: 40px; padding: 0 14px; border: 0; border-radius: 13px; white-space: nowrap; cursor: pointer;
+  background: var(--carte-2); color: var(--texte); font: inherit; font-size: 0.86rem; font-weight: 700;
+}
+.chrono-seance button.principal { background: var(--type); color: var(--accent-texte); }
+.chrono-seance.pause .chrono-temps { color: var(--texte-doux); }
+@media (max-width: 389px) { .chrono-seance.pause .chrono-nom { display: none; } } /* la place de « Reprendre » */
+.chrono-avance { position: absolute; left: 0; bottom: -1px; height: 3px; background: var(--type); border-radius: 0 3px 3px 0; }
+.chrono-seance.fini { background: linear-gradient(var(--vert-doux), var(--vert-doux)) var(--carte); }
+.chrono-seance.fini .chrono-nom { margin-right: auto; font-size: 1rem; color: var(--vert); }
+.chrono-seance.fini button.principal { background: var(--vert); }
+
 /* ---------- Barre du bas (flottante, verre dépoli) ---------- */
 .nav-bas {
   position: fixed; z-index: 5;
@@ -673,7 +701,7 @@ h4 { margin: 16px 0 4px; }
 
 /* Le tri par difficulté : reste visible en haut quand on défile */
 .filtre {
-  position: sticky; z-index: 4; top: calc(58px + env(safe-area-inset-top));
+  position: sticky; z-index: 4; top: calc(58px + var(--chrono, 0px) + env(safe-area-inset-top));
   display: grid; gap: 6px;
   margin: -18px -16px 14px; padding: 8px 16px 10px;
   background: var(--fond-verre);

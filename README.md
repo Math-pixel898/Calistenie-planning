@@ -27,6 +27,7 @@ Ouvre Réglages → « Vérifier l'app », ou `tests.html` (ex. https://math-pix
 | `figures-dessins.js` | les dessins animés des figures |
 | `figures.js` | le fonctionnement de l'onglet Figures (tri, étapes, chrono) |
 | `semaine-figures.js` | la case Figures de chaque jour (équilibre ou force, repos, avertissements) |
+| `chrono-figures.js` | le chrono de la séance de figures (20 ou 30 min), qui reste en haut de l'écran |
 | `tests.html`, `tests.js` | le vérificateur : il contrôle les règles et appuie sur les boutons |
 | `index.html`, `style.css` | la page et son apparence (mode sombre automatique) |
 | `manifest.json`, `sw.js`, `icones/` | installation sur l'écran d'accueil et mode hors connexion |

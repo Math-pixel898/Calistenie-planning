@@ -607,6 +607,108 @@ const baisse = l => l.a.sens === "baisser";
   donnees = donneesVides();
 }
 
+/* ---------- 11. Le chrono de la séance de figures (20 ou 30 min) ----------
+   On avance l'heure à la main, pour jouer 30 minutes en un instant. */
+{
+  reinitialiser();
+  seanceFictive("pompes-classiques", 0);
+  sauverDonnees();
+  const essai = (texte, f) => { let ok = false, err = ""; try { ok = f(); } catch (e) { err = " — erreur : " + e.message; } verifier(ok, "11 — " + texte + err); };
+  const avant = JSON.stringify(donnees), rangeAvant = localStorage.getItem(CLE_STOCKAGE);
+
+  const vraieHeure = Date.now, vraieSonnerie = window.sonnerFinSeance;
+  let heure = new Date("2026-03-04T18:00:00").getTime(), sonneries = 0;
+  Date.now = () => heure;
+  sonnerFinSeance = () => { sonneries++; };
+  const MIN = 60000, passe = ms => { heure += ms; };
+  const zone = document.createElement("div"); zone.id = "chrono-seance"; zone.hidden = true; document.body.appendChild(zone);
+  const barre = document.createElement("div"); barre.id = "minuteur"; barre.hidden = true; document.body.appendChild(barre);
+  const neuf = () => { arreterChronoSeance(); fermerMinuteur(); sonneries = 0; };
+  const temps = () => zone.querySelector(".chrono-temps")?.textContent;
+  const appuyer = action => zone.querySelector(`[data-chrono="${action}"]`).click();
+  // Comme si tu fermais l'app puis la rouvrais : il ne reste que la mémoire du téléphone
+  const rouvrir = () => { const memoire = localStorage.getItem(cleChrono()); arreterChronoSeance(); if (memoire !== null) localStorage.setItem(cleChrono(), memoire); restaurerChronoSeance(); };
+
+  essai("Équilibre lance 20:00 et Force lance 30:00", () => {
+    neuf(); lancerChronoSeance("equilibre"); const a = temps(); neuf(); lancerChronoSeance("force"); return a === "20:00" && temps() === "30:00"; });
+  essai("après 5 min il reste 15:00, même si le téléphone s'est endormi entre-temps", () => {
+    neuf(); lancerChronoSeance("equilibre"); passe(5 * MIN); ticChronoSeance(); return temps() === "15:00"; });
+  for (const [type, minutes] of [["equilibre", 20], ["force", 30]])
+    essai(`${TYPES_FIGURES[type].nom} : rien ne sonne 1 s avant ${minutes} min, puis ça sonne une seule fois`, () => {
+      neuf(); lancerChronoSeance(type);
+      for (let i = 0; i < minutes * 60 - 1; i++) { passe(1000); ticChronoSeance(); }
+      const tot = sonneries, dernier = temps(); passe(1000);
+      for (let i = 0; i < 50; i++) { ticChronoSeance(); passe(1000); }
+      return tot === 0 && dernier === "0:01" && sonneries === 1; });
+  essai("à la fin, l'app l'écrit et le message reste jusqu'à ce que tu appuies sur OK", () => {
+    neuf(); lancerChronoSeance("equilibre"); passe(20 * MIN); ticChronoSeance(); passe(10 * MIN); ticChronoSeance();
+    const ecrit = !zone.hidden && /20 min/.test(zone.textContent) && /finie/.test(zone.textContent);
+    appuyer("arreter"); return ecrit && zone.hidden && chronoSeance === null; });
+  essai("téléphone endormi pendant la fin : ça sonne une fois au réveil", () => {
+    neuf(); lancerChronoSeance("force"); passe(45 * MIN); ticChronoSeance(); ticChronoSeance(); return sonneries === 1; });
+
+  essai("Pause arrête le temps, Reprendre repart du même endroit", () => {
+    neuf(); lancerChronoSeance("force"); passe(10 * MIN); appuyer("pause"); passe(7 * MIN); ticChronoSeance(); const a = temps();
+    appuyer("reprendre"); const b = temps(); passe(MIN); ticChronoSeance(); return a === "20:00" && b === "20:00" && temps() === "19:00" && sonneries === 0; });
+  essai("200 pauses de suite : pas une seconde de perdue", () => {
+    neuf(); lancerChronoSeance("equilibre"); let travail = 0;
+    for (let i = 0; i < 200; i++) { const t = 1000 + (i * 137) % 4000; travail += t; passe(t); pauseChronoSeance(); passe(5000 + i); reprendreChronoSeance(); }
+    return resteChronoSeance() === 20 * MIN - travail; });
+  essai("« Arrêter » n'apparaît qu'en pause : pas d'arrêt par erreur", () => {
+    neuf(); lancerChronoSeance("equilibre"); const a = !zone.querySelector('[data-chrono="arreter"]'); appuyer("pause");
+    const b = !!zone.querySelector('[data-chrono="arreter"]'); appuyer("arreter"); return a && b && zone.hidden && localStorage.getItem(cleChrono()) === null; });
+
+  const figure = "poirier", etape = PROGRAMME.figures.poirier.etapes.find(e => e.type === "temps");
+  essai("le chrono d'une tenue tourne en même temps, sans toucher à celui de la séance", () => {
+    neuf(); lancerChronoSeance("equilibre"); passe(3 * MIN);
+    lancerChronoFigure(figure, etape); passe(5000); pauseMinuteur(); passe(5000); lancerMinuteur(); passe(5000); fermerMinuteur(); chronoFigure = null;
+    ticChronoSeance(); return temps() === "16:45"; });
+  essai("mettre la séance en pause ou l'arrêter ne touche pas au chrono de la tenue", () => {
+    neuf(); lancerChronoSeance("equilibre"); lancerChronoFigure(figure, etape); const fin = minuteur.fin;
+    appuyer("pause"); appuyer("reprendre"); appuyer("pause"); appuyer("arreter"); const ok = minuteur.fin === fin && chronoFigureActif(); fermerMinuteur(); chronoFigure = null; return ok; });
+  essai("les 20 min finissent pendant une tenue : ça sonne après, pas quand tu es la tête en bas", () => {
+    neuf(); lancerChronoSeance("equilibre"); passe(20 * MIN - 5000);
+    preparerMinuteur({ titre: "Tiens !", secondes: 20, genre: "travail", lancer: true }); passe(10000); ticChronoSeance();
+    const pendant = sonneries; fermerMinuteur(); ticChronoSeance(); return pendant === 0 && sonneries === 1; });
+  essai("une tenue laissée en pause n'empêche pas de sonner", () => {
+    neuf(); lancerChronoSeance("equilibre"); preparerMinuteur({ titre: "Tiens !", secondes: 20, genre: "travail", lancer: true }); pauseMinuteur();
+    passe(20 * MIN); ticChronoSeance(); fermerMinuteur(); return sonneries === 1; });
+
+  essai("l'app fermée puis rouverte : le temps a continué", () => {
+    neuf(); lancerChronoSeance("force"); passe(12 * MIN); rouvrir(); return temps() === "18:00" && chronoSeance.type === "force"; });
+  essai("fermée pendant une pause : toujours en pause, au même temps", () => {
+    neuf(); lancerChronoSeance("force"); passe(12 * MIN); pauseChronoSeance(); passe(30 * MIN); rouvrir(); return temps() === "18:00" && chronoSeance.fin === null; });
+  essai("fermée avant la fin, rouverte après : l'app dit que c'est fini", () => {
+    neuf(); lancerChronoSeance("equilibre"); passe(25 * MIN); rouvrir(); return /finie/.test(zone.textContent) && sonneries === 1; });
+  essai("rouverte le lendemain : le vieux chrono est oublié, sans sonner", () => {
+    neuf(); lancerChronoSeance("equilibre"); passe(14 * 60 * MIN); rouvrir(); return chronoSeance === null && zone.hidden && sonneries === 0; });
+  essai("une mémoire abîmée ne bloque pas l'app", () => {
+    for (const abime of ["", "{", "null", "3", "{}", '{"type":"yoga","duree":1,"fin":2,"maj":3}', `{"type":"force","duree":1800000,"fin":"x","restant":null,"maj":${heure}}`]) {
+      neuf(); localStorage.setItem(cleChrono(), abime); restaurerChronoSeance(); if (chronoSeance !== null || !zone.hidden) return false; }
+    return true; });
+
+  // Les boutons pour le lancer
+  const boutons = h => { const d = document.createElement("div"); d.innerHTML = h; return [...d.querySelectorAll("[data-lancer-chrono]")]; };
+  const aujourdhui = (() => { Date.now = vraieHeure; const j = aujourdhuiISO(); Date.now = () => heure; return j; })();
+  neuf();
+  essai("rien de choisi aujourd'hui : l'onglet Figures propose les deux chronos", () => boutons(pageFigures().html).map(b => b.dataset.lancerChrono).join() === "equilibre,force" && boutons(figuresDuJour(aujourdhui)).length === 0);
+  for (const type of ["equilibre", "force"])
+    essai(`${TYPES_FIGURES[type].nom} choisi aujourd'hui : son chrono est proposé en premier, avec la bonne durée`, () => {
+      donnees.figuresSemaine[aujourdhui] = type;
+      const jour = boutons(figuresDuJour(aujourdhui)), onglet = boutons(pageFigures().html);
+      delete donnees.figuresSemaine[aujourdhui];
+      return jour.length === 1 && [jour[0], onglet[0]].every(b => b.dataset.lancerChrono === type && b.textContent.includes(TYPES_FIGURES[type].minutes + " min"))
+        && !onglet[0].classList.contains("secondaire") && onglet[1].classList.contains("secondaire"); });
+  essai("le bouton lance bien le chrono", () => {
+    neuf(); const page = document.createElement("div"); page.hidden = true; page.innerHTML = pageFigures().html; document.body.appendChild(page);
+    brancherChronoSeance(); page.querySelector('[data-lancer-chrono="force"]').click(); page.remove(); return temps() === "30:00"; });
+
+  neuf();
+  verifier(JSON.stringify(donnees) === avant && localStorage.getItem(CLE_STOCKAGE) === rangeAvant, "11 — le chrono ne change RIEN à tes données ni à ta progression");
+  Date.now = vraieHeure; sonnerFinSeance = vraieSonnerie; zone.remove(); barre.remove();
+  donnees = donneesVides();
+}
+
 /* ---------- Résumé ---------- */
 const nbOk = verifs.filter(v => v.ok).length;
 document.getElementById("resultats").innerHTML =

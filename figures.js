@@ -262,6 +262,7 @@ function pageFigures() {
 
   const html = `<div class="filtre"><div class="filtre-niveaux" role="group" aria-label="Trier par difficulté">${boutons}</div>
       <div class="filtre-types" role="group" aria-label="Trier par type">${boutonsType}</div></div>
+    ${carteChronoSeance()}
     ${filtreFigures === "tout" && !filtreType ? figuresEnCours() : ""}
     ${sections}
     <p class="doux centre figures-note">Choisis-en une ou deux à la fois. Les durées sont des ordres de grandeur : chacun son rythme. Rien ici ne change ton planning ni ta progression.</p>`;
@@ -272,6 +273,7 @@ function pageFigures() {
 }
 
 function brancherFigures() {
+  brancherChronoSeance();
   document.querySelectorAll("[data-niveau]").forEach(b => b.onclick = () => {
     filtreFigures = b.dataset.niveau;
     afficher();

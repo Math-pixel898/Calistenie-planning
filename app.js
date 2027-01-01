@@ -1016,9 +1016,13 @@ function preparerMinuteur({ titre, secondes, lancer = false, ensuite = null, gen
   if (lancer) lancerMinuteur(); else dessinerMinuteur();
 }
 
-function lancerMinuteur() {
-  // Le son doit être "débloqué" par un appui de l'utilisateur
+// Le son doit être "débloqué" par un appui de l'utilisateur
+function debloquerSon() {
   try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {}
+}
+
+function lancerMinuteur() {
+  debloquerSon();
   // Garder l'écran allumé pendant le repos, si le téléphone le permet
   try { navigator.wakeLock?.request("screen").then(v => { minuteur.verrou = v; }).catch(() => {}); } catch {}
   minuteur.fin = Date.now() + minuteur.restant * 1000;
@@ -1328,7 +1332,7 @@ function pagePlanning() {
 
   html += `<details class="carte rappels"><summary><h3>Rappels</h3></summary><ul class="doux">
       ${REGLES.rappels.map(r => `<li>${esc(r)}</li>`).join("")}</ul></details>`;
-  return { titre: "Planning", html, apres: () => { brancherPropositions(); brancherDouleurs(); brancherRappelSauvegarde(); brancherDecalages(); brancherFiguresSemaine(); } };
+  return { titre: "Planning", html, apres: () => { brancherPropositions(); brancherDouleurs(); brancherRappelSauvegarde(); brancherDecalages(); brancherFiguresSemaine(); brancherChronoSeance(); } };
 }
 
 // ----- Échauffement (en haut des séances qui en ont un) -----
@@ -2640,6 +2644,7 @@ function afficher({ garderDefilement = false } = {}) {
 if (!MODE_TEST) {
   window.addEventListener("hashchange", () => afficher());
   afficher();
+  restaurerChronoSeance();
 }
 
 // Installation sur l'écran d'accueil + fonctionnement hors connexion.
