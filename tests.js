@@ -300,7 +300,7 @@ const baisse = l => l.a.sens === "baisser";
   });
   faux("identifiants tous différents", f => new Set(f.etapes.map(e => e.id)).size === f.etapes.length && new Set(f.etapes[0].conditions.map(c => c.id)).size === f.etapes[0].conditions.length);
   faux("chaque étape est complète", f => f.etapes.slice(1).every(e => e.nom && e.resume && e.comment.length && e.astuces.length && e.erreurs.length && e.recherche && e.objectif > 0 && e.series > 0 && (e.type === "temps" || e.mesure)));
-  faux("chaque dessin existe", f => ILLUSTRATIONS[dessinFigure(f)]?.poses && f.etapes.every(e => !e.illustration || ILLUSTRATIONS[e.illustration]?.poses));
+  faux("chaque étape a son dessin", f => ILLUSTRATIONS[dessinFigure(f)]?.poses && f.etapes.slice(1).every(e => ILLUSTRATIONS[e.illustration]?.poses));
   faux("toutes les pages s'affichent (sans « undefined » ni « NaN »)", (f, id) =>
     [pageFigure(id), ...f.etapes.map(e => pageEtape(id, e.id))].every(p => p.html.length > 200 && !/undefined|NaN|\[object/.test(p.html)));
   // Aucune boucle du genre « A demande B qui demande A »

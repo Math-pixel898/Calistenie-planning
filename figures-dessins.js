@@ -456,7 +456,25 @@
       { durees: [0.5, 0.25, 0.3, 1.1], pauses: [0.5, 0, 0.1, 0], vedette: 2 }),
     "f-360": face("Un tour complet en l'air, puis on reprend la barre.", [
       pendFace(95), pendFace(60), tour(48, 9), tour(44, 0), tour(42, 9), tour(44, 0), tour(50, 9), pendFace(64)],
-      { durees: [0.5, 0.2, 0.13, 0.13, 0.13, 0.13, 0.2, 1], pauses: [0.5, 0, 0, 0, 0, 0, 0, 0], vedette: 4 })
+      { durees: [0.5, 0.2, 0.13, 0.13, 0.13, 0.13, 0.2, 1], pauses: [0.5, 0, 0, 0, 0, 0, 0, 0], vedette: 4 }),
+
+    /* ----- Les trois mouvements qui se comprennent seulement vus de face ----- */
+    // Sortie du poirier en roue : le corps tombe sur le côté (vers la droite)
+    "f-sortie": { sol: S, vue: "face", legende: "Vu de face : une main se déplace, le corps bascule sur le côté, un pied se pose, puis l'autre.", vedette: 2, poses: [
+      roue(70, 76, 90, [80, S], [60, S], -90, -90),
+      roue(78, 78, 97, [98, S], [60, S], -78, -97),
+      roue(112, 78, 135, [98, S], [60, 118], 8, -75),
+      roueAuSol(60, 200, [92, 119], [78, 56], -15),
+      roueAuSol(80, 238, [108, 88], [122, 32], 35),
+      roueAuSol(97, 270, [136, 44], [208, 44], 83)],
+      largeurSol: [34, 226], durees: [0.5, 0.55, 0.5, 0.35, 0.35, 0.001], pauses: [0.9, 0.25, 0, 0.15, 0, 1.2] },
+    "f-180-sol": { sol: S, vue: "face", legende: "Barre basse : un petit saut, on lâche, on se retourne, on reprend la barre.", vedette: 2, poses: [
+      debout(88, 9, [82, 118]), debout(80, 9, [82, 118]), debout(74, 0, [95, 105], 66), debout(80, 9, [82, 118]), debout(88, 9, [82, 118])],
+      accessoires: [{ t: "barre", x1: 44, x2: 156, y: 62 }], durees: [0.25, 0.25, 0.25, 0.25, 0.001], pauses: [0.8, 0, 0, 0, 0.5] },
+    "f-360-sol": { sol: S, vue: "face", legende: "Un saut et un tour complet sur soi-même, puis on se stabilise.", vedette: 3, poses: [
+      debout(94, 9, [72, 128], 92, [[128, 62], [52, 118]]), tour(74, 9), tour(68, 0), tour(66, 9), tour(68, 0), tour(74, 9),
+      debout(93, 9, [72, 128], 90, [[124, 66], [56, 114]]), debout(88, 9, [80, 120], 88)],
+      durees: [0.25, 0.14, 0.14, 0.14, 0.14, 0.2, 0.5, 0.4], pauses: [0.5, 0, 0, 0, 0, 0, 0.1, 0.7] }
   });
 
   /* ----- Petites aides pour les vues de face (déclarées ici, utilisées plus haut) ----- */
@@ -474,6 +492,20 @@
     const t = 90 - decale * 0.35;
     return { hanche: [100 + decale * 1.15, 75], tronc: t, tete: 90, largeur: 9,
       bras: [autre || { c: [116, S], tendu: true }, { c: [84, S], tendu: true }], jambes: [[-46, -46], [-134, -134]] };
+  }
+  // Une image de la roue : x, y du bassin, angle du tronc, mains, angles des jambes
+  function roue(x, y, t, main1, main2, jambe1, jambe2) {
+    return { hanche: [x, y], tronc: t, largeur: 9, bras: [{ c: main1, tendu: true }, { c: main2, tendu: true }],
+      jambes: [[jambe1, jambe1], [jambe2, jambe2]] };
+  }
+  // La fin de la roue : le premier pied posé (x = 160) ne bouge plus
+  function roueAuSol(jambe1, t, main1, main2, jambe2) {
+    const j = jambe1 * Math.PI / 180, a = t * Math.PI / 180;
+    return roue(160 - 52 * Math.cos(j) - 5.4 * Math.sin(a), S - 52 * Math.sin(j) + 5.4 * Math.cos(a), t, main1, main2, jambe1, jambe2);
+  }
+  // Debout vu de face, les mains à la hauteur "yMains" (la barre basse par défaut)
+  function debout(y, largeur, mains, yMains = 62, jambes = [[95, 93], [85, 87]]) {
+    return { hanche: [100, y], tronc: -90, largeur, bras: [{ c: [mains[0], yMains], s: -1 }, { c: [mains[1], yMains], s: 1 }], jambes };
   }
   // Croix de fer, vue de face
   function croix(x, y, hanche, o = {}) {

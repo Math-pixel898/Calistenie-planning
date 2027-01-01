@@ -485,7 +485,7 @@ PROGRAMME.figures = (() => {
         {
           id: "sortie", nom: "La sortie de secours (en roue)", type: "reps", series: 1, objectif: 10,
           mesure: "sorties propres d'affilée",
-          illustration: null, recherche: "handstand bail out pirouette débutant",
+          illustration: "f-sortie", recherche: "handstand bail out pirouette débutant",
           resume: "Savoir retomber sur ses pieds quand on perd l'équilibre. À apprendre AVANT de quitter le mur.",
           comment: [
             "D'abord au sol : entraîne-toi à faire des roues (ou des demi-roues).",
@@ -789,7 +789,7 @@ PROGRAMME.figures = (() => {
         niveauRequis([tractions(8), suspendu(30)]),
         { id: "haute", nom: "Traction rapide et haute", ...reps(5, "tractions, barre à la poitrine"), illustration: "f-traction-haute", recherche: "explosive chest to bar pull up",
           resume: "Il faut de la hauteur pour avoir le temps de tourner.", comment: ["Tire le plus vite possible, la barre vers la poitrine."], astuces: ["Peu de répétitions, beaucoup de repos."], erreurs: ["Donner des coups de jambes."] },
-        { id: "barre-basse", nom: "Le demi-tour, pieds au sol", ...reps(10, "changements de mains"), illustration: null, recherche: "bar 180 tutorial calisthenics beginner",
+        { id: "barre-basse", nom: "Le demi-tour, pieds au sol", ...reps(10, "changements de mains"), illustration: "f-180-sol", recherche: "bar 180 tutorial calisthenics beginner",
           resume: "Sur une barre basse, tu apprends à changer les mains.", comment: ["Barre à hauteur de poitrine, un petit saut.", "Lâche, tourne-toi et reprends la barre dans l'autre sens."], astuces: ["Regarde l'endroit où tu veux remettre tes mains."], erreurs: ["Tourner sans regarder la barre."] },
         { id: "lacher", nom: "Lâcher en haut et reprendre", ...reps(5, "lâchers"), illustration: "f-traction-lacher", recherche: "plyo pull up release",
           resume: "Les deux mains quittent la barre un instant.", comment: ["Traction explosive, lâche tout en haut, reprends aussitôt."], astuces: ["Serre très fort en reprenant la barre."], erreurs: ["Reprendre la barre bras tendus : ça secoue les épaules."] },
@@ -1326,8 +1326,8 @@ PROGRAMME.figures = (() => {
           resume: "Il faut beaucoup plus de hauteur que pour le 180.", comment: ["Tire la barre jusqu'au ventre, le plus vite possible."], astuces: ["3 à 5 répétitions, puis un long repos."], erreurs: ["S'entraîner fatigué."] },
         { id: "lacher", nom: "Lâcher en groupant les jambes", ...reps(5, "lâchers"), illustration: "f-360-groupe", recherche: "explosive pull up release tuck",
           resume: "Rester en l'air le plus longtemps possible.", comment: ["En haut, lâche, ramène les genoux, puis reprends."], astuces: ["Groupé, on tourne plus vite."], erreurs: ["Reprendre bras tendus."] },
-        { id: "sol", nom: "Le tour complet, au sol", ...reps(10, "tours sautés"), illustration: null, recherche: "360 jump spot landing technique",
-          resume: "Tourner sans perdre la barre des yeux.", comment: ["Sous une barre basse, saute et fais un tour complet.", "Cherche la barre du regard le plus vite possible."], astuces: ["La tête tourne en premier."], erreurs: ["Fermer les yeux."] },
+        { id: "sol", nom: "Le tour complet, au sol", ...reps(10, "tours sautés"), illustration: "f-360-sol", recherche: "360 jump spot landing technique",
+          resume: "Tourner sans perdre la barre des yeux.", comment: ["Devant ta barre (pas dessous), saute et fais un tour complet.", "Cherche la barre du regard le plus vite possible."], astuces: ["La tête tourne en premier."], erreurs: ["Fermer les yeux."] },
         { id: "complet", nom: "La traction 360", ...reps(1, "360"), illustration: "f-360", recherche: "360 pull up tutorial calisthenics",
           resume: "Un tour complet en l'air.", comment: ["Explose, lâche en haut, tourne, reprends à deux mains."], astuces: ["Plie les coudes en reprenant pour amortir."], erreurs: ["Essayer sans tapis."] }
       ]
