@@ -6,6 +6,8 @@
 
    Une figure :
      nom, niveau ("facile", "moyen", "dur", "tres-dur"), materiel, but,
+     type ("equilibre" ou "force"), muscles (pour la force : "pousser",
+     "tirer", "jambes", "abdos" ; sert à bien la placer dans la semaine),
      duree (temps habituel pour y arriver), echauffement, securite,
      dessin (facultatif : l'image de la carte, sinon celle de la fin),
      sources (d'où viennent les étapes), fiabilite, etapes
@@ -24,6 +26,20 @@
      dur      = 6 mois à 2 ans
      très dur = plusieurs années
    ===================================================================== */
+
+// Équilibre ou force : ça change le repos et la durée (voir semaine-figures.js)
+const TYPES_FIGURES = {
+  equilibre: { nom: "Équilibre", minutes: 20 }, // court, mais souvent
+  force: { nom: "Force", minutes: 30 }          // il faut un jour de repos après
+};
+
+// Les muscles d'une figure de force, et les séances (catégories) qui fatiguent les mêmes
+const MUSCLES_FIGURES = {
+  pousser: { seances: ["pousser", "bras"] },
+  tirer: { seances: ["dos", "bras"] },
+  jambes: { seances: ["jambes"] },
+  abdos: { seances: ["abdos"] }
+};
 
 const NIVEAUX_FIGURES = {
   "facile": { nom: "Facile", temps: "quelques semaines" },
@@ -88,8 +104,11 @@ const FIABILITE_FIGURES = {
   faible: "Il existe très peu de guides écrits pour cette figure. L'ordre est logique, mais les chiffres sont des repères : fais-toi aider par un coach."
 };
 
-// Quand une figure ne dit rien de spécial sur le rythme
-const FREQUENCE_FIGURES = "2 à 3 fois par semaine, 10 à 15 minutes, au début de ta séance, quand tu es frais.";
+// Le rythme conseillé (échauffement compris)
+const FREQUENCE_FIGURES = {
+  equilibre: "3 à 4 fois par semaine, 20 minutes avec l'échauffement, quand tu es frais.",
+  force: "2 à 3 fois par semaine, 30 minutes avec l'échauffement, au début de ta séance, avec un jour de repos entre deux."
+};
 
 PROGRAMME.figures = (() => {
   /* ----- Petites aides d'écriture ----- */
@@ -133,7 +152,7 @@ PROGRAMME.figures = (() => {
        FACILE
        ================================================================= */
     grenouille: {
-      nom: "La grenouille", niveau: "facile", materiel: "Sans matériel",
+      nom: "La grenouille", niveau: "facile", type: "equilibre", materiel: "Sans matériel",
       but: "En équilibre sur les mains, genoux posés sur les coudes.",
       duree: "Souvent 1 à 4 semaines.", echauffement: "figures-sol",
       securite: [...SOL, "Mets un coussin devant ta tête : au début, on bascule souvent en avant."],
@@ -165,7 +184,7 @@ PROGRAMME.figures = (() => {
     },
 
     trepied: {
-      nom: "Le trépied", niveau: "facile", materiel: "Sans matériel",
+      nom: "Le trépied", niveau: "facile", type: "equilibre", materiel: "Sans matériel",
       but: "Debout sur la tête et les deux mains.",
       duree: "Souvent 2 à 6 semaines.", echauffement: "figures-sol",
       securite: [...TETE_EN_BAS, "Un tapis fin sous la tête (pas un oreiller mou).", "Ne tourne jamais la tête quand tu es dessus.", "Mal au cou : tu arrêtes tout de suite."],
@@ -201,7 +220,7 @@ PROGRAMME.figures = (() => {
     },
 
     chandelle: {
-      nom: "La chandelle", niveau: "facile", materiel: "Sans matériel",
+      nom: "La chandelle", niveau: "facile", type: "equilibre", materiel: "Sans matériel",
       but: "Sur les épaules, les jambes droites vers le ciel.",
       duree: "Souvent 1 à 4 semaines.", echauffement: "abdos",
       securite: ["Sur un tapis.", "Le poids est sur les épaules, jamais sur la nuque.", "On ne tourne pas la tête pendant la figure.", "Problème de nuque, de tension ou aux yeux : demande d'abord à un médecin."],
@@ -238,7 +257,7 @@ PROGRAMME.figures = (() => {
     },
 
     "etoile-laterale": {
-      nom: "L'étoile", niveau: "facile", materiel: "Sans matériel",
+      nom: "L'étoile", niveau: "facile", type: "force", muscles: ["abdos"], materiel: "Sans matériel",
       but: "Sur une main, le bras et la jambe du dessus en l'air.",
       duree: "Souvent 2 à 6 semaines.", echauffement: "figures-sol", securite: SOL,
       fiabilite: "moyenne", sources: ["etoile"],
@@ -267,7 +286,7 @@ PROGRAMME.figures = (() => {
     },
 
     "pompe-claquee": {
-      nom: "La pompe claquée", niveau: "facile", materiel: "Sans matériel",
+      nom: "La pompe claquée", niveau: "facile", type: "force", muscles: ["pousser"], materiel: "Sans matériel",
       but: "Pousser si fort que tu tapes dans tes mains en l'air.",
       duree: "Souvent 2 à 6 semaines si tu fais déjà 20 pompes.", echauffement: "figures-sol",
       securite: [...SOL, "Atterris toujours les coudes un peu pliés."],
@@ -297,7 +316,7 @@ PROGRAMME.figures = (() => {
     },
 
     "planche-coudes": {
-      nom: "La planche sur les coudes", niveau: "facile", materiel: "Sans matériel",
+      nom: "La planche sur les coudes", niveau: "facile", type: "equilibre", materiel: "Sans matériel",
       autreNom: "elbow lever",
       but: "Le corps à l'horizontale, en équilibre sur les coudes.",
       duree: "Souvent 2 à 5 mois. C'est surtout une question d'équilibre.", echauffement: "figures-sol",
@@ -339,7 +358,7 @@ PROGRAMME.figures = (() => {
     },
 
     pont: {
-      nom: "Le pont", niveau: "facile", materiel: "Sans matériel", dessin: "f-pont-tendu",
+      nom: "Le pont", niveau: "facile", type: "equilibre", materiel: "Sans matériel", dessin: "f-pont-tendu",
       but: "Sur les mains et les pieds, le ventre vers le ciel.",
       duree: "Souvent 1 à 3 mois, selon ta souplesse.", echauffement: "dos-maison",
       securite: ["Sol pas glissant, pieds nus.", "On ouvre surtout les épaules et la poitrine : le bas du dos ne doit pas pincer.", "Pincement dans le bas du dos : tu redescends.", "Problème de dos : demande d'abord à un médecin."],
@@ -377,7 +396,7 @@ PROGRAMME.figures = (() => {
     },
 
     "skin-the-cat": {
-      nom: "Le skin the cat", niveau: "facile", materiel: "Barre ou anneaux",
+      nom: "Le skin the cat", niveau: "facile", type: "force", muscles: ["tirer"], materiel: "Barre ou anneaux",
       but: "Suspendu, tourner en arrière entre ses bras, puis revenir.",
       duree: "Souvent 1 à 3 mois.", echauffement: "dos-barre",
       securite: [...BARRE, "Les épaules s'étirent beaucoup : va très lentement les premières semaines.", "Commence sur une barre basse, où tes pieds peuvent toucher le sol."],
@@ -414,10 +433,10 @@ PROGRAMME.figures = (() => {
        MOYEN
        ================================================================= */
     poirier: {
-      nom: "Le poirier", niveau: "moyen", materiel: "Sans matériel", autreNom: "handstand",
+      nom: "Le poirier", niveau: "moyen", type: "equilibre", materiel: "Sans matériel", autreNom: "handstand",
       but: "Tenir en équilibre sur les mains, sans mur.",
       duree: "Compte plusieurs mois : souvent entre 3 mois et 1 an. Chacun son rythme.",
-      frequence: "3 à 4 fois par semaine, 10 à 15 minutes, quand tu es frais (pas juste après des pompes).",
+      frequence: "3 à 4 fois par semaine, 20 minutes avec l'échauffement, quand tu es frais (pas juste après des pompes).",
       echauffement: "poirier",
       securite: [
         "Sol plat et non glissant, rien autour de toi sur 2 mètres (meubles, vitres).",
@@ -573,7 +592,7 @@ PROGRAMME.figures = (() => {
     },
 
     "l-sit": {
-      nom: "Le L-sit", niveau: "moyen", materiel: "Sans matériel (ou 2 supports)",
+      nom: "Le L-sit", niveau: "moyen", type: "force", muscles: ["abdos"], materiel: "Sans matériel (ou 2 supports)",
       autreNom: "l'équerre",
       but: "Assis en l'air, jambes tendues devant toi.",
       duree: "2 à 6 semaines genoux pliés, 2 à 6 mois jambes tendues.", echauffement: "figures-sol",
@@ -605,7 +624,7 @@ PROGRAMME.figures = (() => {
     },
 
     "pistol-squat": {
-      nom: "Le pistol squat", niveau: "moyen", materiel: "Sans matériel",
+      nom: "Le pistol squat", niveau: "moyen", type: "force", muscles: ["jambes"], materiel: "Sans matériel",
       but: "Un squat complet sur une seule jambe.",
       duree: "Souvent 2 à 6 mois.", echauffement: "jambes", securite: JAMBES,
       fiabilite: "solide", sources: ["pistol", "craft", "barcross"],
@@ -637,7 +656,7 @@ PROGRAMME.figures = (() => {
     },
 
     "squat-crevette": {
-      nom: "Le squat crevette", niveau: "moyen", materiel: "Sans matériel",
+      nom: "Le squat crevette", niveau: "moyen", type: "force", muscles: ["jambes"], materiel: "Sans matériel",
       autreNom: "shrimp squat",
       but: "Un squat sur une jambe en tenant l'autre pied derrière.",
       duree: "Souvent 2 à 6 mois.", echauffement: "jambes", securite: [...JAMBES, "Un coussin sous le genou arrière."],
@@ -665,7 +684,7 @@ PROGRAMME.figures = (() => {
     },
 
     "equilibre-avant-bras": {
-      nom: "L'équilibre sur les avant-bras", niveau: "moyen", materiel: "Sans matériel",
+      nom: "L'équilibre sur les avant-bras", niveau: "moyen", type: "equilibre", materiel: "Sans matériel",
       but: "Comme un poirier, mais sur les avant-bras.",
       duree: "Souvent 2 à 6 mois.", echauffement: "figures-sol", securite: TETE_EN_BAS,
       fiabilite: "moyenne", sources: ["avantbras"],
@@ -694,7 +713,7 @@ PROGRAMME.figures = (() => {
     },
 
     "pieds-a-la-barre": {
-      nom: "Les pieds à la barre", niveau: "moyen", materiel: "Barre de traction",
+      nom: "Les pieds à la barre", niveau: "moyen", type: "force", muscles: ["abdos"], materiel: "Barre de traction",
       autreNom: "toes to bar",
       but: "Suspendu, toucher la barre avec les pieds.",
       duree: "Souvent 1 à 4 mois.", echauffement: "dos-barre", securite: BARRE,
@@ -716,7 +735,7 @@ PROGRAMME.figures = (() => {
     },
 
     "traction-equerre": {
-      nom: "La traction en équerre", niveau: "moyen", materiel: "Barre de traction",
+      nom: "La traction en équerre", niveau: "moyen", type: "force", muscles: ["tirer", "abdos"], materiel: "Barre de traction",
       autreNom: "L-sit pull-up",
       but: "Des tractions avec les jambes tendues devant.",
       duree: "Souvent 2 à 6 mois.", echauffement: "dos-barre", securite: BARRE,
@@ -737,7 +756,7 @@ PROGRAMME.figures = (() => {
     },
 
     "tour-de-barre": {
-      nom: "Le tour de barre", niveau: "moyen", materiel: "Barre de traction",
+      nom: "Le tour de barre", niveau: "moyen", type: "force", muscles: ["tirer", "abdos"], materiel: "Barre de traction",
       autreNom: "pull-over",
       but: "De suspendu à assis au-dessus de la barre, en tournant.",
       duree: "Souvent 1 à 4 mois.", echauffement: "dos-barre",
@@ -760,7 +779,7 @@ PROGRAMME.figures = (() => {
     },
 
     "kip-up": {
-      nom: "Le kip-up", niveau: "moyen", materiel: "Sans matériel",
+      nom: "Le kip-up", niveau: "moyen", type: "force", muscles: ["abdos", "jambes"], materiel: "Sans matériel",
       autreNom: "le saut du ninja",
       but: "Allongé sur le dos, sauter directement debout.",
       duree: "Souvent 1 à 4 mois.", echauffement: "abdos",
@@ -780,7 +799,7 @@ PROGRAMME.figures = (() => {
     },
 
     "demi-tour-barre": {
-      nom: "Le 180 à la barre", niveau: "moyen", materiel: "Barre de traction",
+      nom: "Le 180 à la barre", niveau: "moyen", type: "force", muscles: ["tirer"], materiel: "Barre de traction",
       but: "Lâcher la barre, faire un demi-tour et la reprendre.",
       duree: "Souvent 1 à 4 mois. C'est souvent le premier tour de freestyle.", echauffement: "dos-barre",
       securite: [...BARRE, "Commence sur une barre basse, où tu peux reposer les pieds.", "Barre sèche obligatoire."],
@@ -801,7 +820,7 @@ PROGRAMME.figures = (() => {
     },
 
     "marche-mains": {
-      nom: "Marcher sur les mains", niveau: "moyen", materiel: "Sans matériel",
+      nom: "Marcher sur les mains", niveau: "moyen", type: "equilibre", materiel: "Sans matériel",
       but: "Avancer en poirier, pas après pas.",
       duree: "Quelques semaines à quelques mois quand tu tiens déjà le poirier.", echauffement: "poirier", securite: TETE_EN_BAS,
       fiabilite: "moyenne", sources: ["marche"],
@@ -823,7 +842,7 @@ PROGRAMME.figures = (() => {
        DUR
        ================================================================= */
     "muscle-up": {
-      nom: "Le muscle-up", niveau: "dur", materiel: "Barre de traction",
+      nom: "Le muscle-up", niveau: "dur", type: "force", muscles: ["tirer", "pousser"], materiel: "Barre de traction",
       but: "Passer de sous la barre à au-dessus, d'un seul mouvement.",
       duree: "3 à 9 mois quand tu as déjà le niveau demandé.", echauffement: "dos-barre", securite: BARRE,
       fiabilite: "solide", sources: ["muscleup", "og", "craft"],
@@ -845,7 +864,7 @@ PROGRAMME.figures = (() => {
     },
 
     "pompe-une-main": {
-      nom: "La pompe à une main", niveau: "dur", materiel: "Sans matériel",
+      nom: "La pompe à une main", niveau: "dur", type: "force", muscles: ["pousser"], materiel: "Sans matériel",
       but: "Une vraie pompe complète, avec un seul bras.",
       duree: "Souvent 3 à 12 mois.", echauffement: "figures-sol", securite: SOL,
       fiabilite: "moyenne", sources: ["unemain", "og", "craft"],
@@ -865,7 +884,7 @@ PROGRAMME.figures = (() => {
     },
 
     "dragon-flag": {
-      nom: "Le dragon flag", niveau: "dur", materiel: "Banc ou canapé lourd",
+      nom: "Le dragon flag", niveau: "dur", type: "force", muscles: ["abdos"], materiel: "Banc ou canapé lourd",
       but: "Le corps droit, soulevé d'un bloc sur les épaules. La figure de Bruce Lee.",
       duree: "Souvent 3 à 9 mois.", echauffement: "abdos",
       securite: ["Le banc ne doit ni bouger ni basculer : teste-le 10 secondes avant.", "Le poids est sur les omoplates, jamais sur la nuque.", "Le bas du dos se creuse : tu reviens à l'étape d'avant.", "Problème de dos ou de nuque : on ne fait pas cette figure."],
@@ -889,7 +908,7 @@ PROGRAMME.figures = (() => {
     },
 
     "pompe-poirier": {
-      nom: "La pompe en poirier", niveau: "dur", materiel: "Un mur",
+      nom: "La pompe en poirier", niveau: "dur", type: "force", muscles: ["pousser"], materiel: "Un mur",
       autreNom: "handstand push-up",
       but: "Plier et tendre les bras, la tête en bas.",
       duree: "Souvent 6 mois à 2 ans.", echauffement: "poirier",
@@ -913,7 +932,7 @@ PROGRAMME.figures = (() => {
     },
 
     "traction-claquee": {
-      nom: "La traction claquée", niveau: "dur", materiel: "Barre de traction",
+      nom: "La traction claquée", niveau: "dur", type: "force", muscles: ["tirer"], materiel: "Barre de traction",
       but: "Lâcher la barre, taper dans ses mains et la reprendre.",
       duree: "Souvent 3 à 9 mois.", echauffement: "dos-barre", securite: [...BARRE, "Barre sèche obligatoire."],
       fiabilite: "moyenne", sources: ["og", "explosive"],
@@ -931,7 +950,7 @@ PROGRAMME.figures = (() => {
     },
 
     "traction-machine": {
-      nom: "La traction machine à écrire", niveau: "dur", materiel: "Barre de traction",
+      nom: "La traction machine à écrire", niveau: "dur", type: "force", muscles: ["tirer"], materiel: "Barre de traction",
       autreNom: "typewriter pull-up",
       but: "Rester en haut et glisser d'une main à l'autre.",
       duree: "Souvent 3 à 9 mois.", echauffement: "dos-barre", securite: BARRE,
@@ -950,7 +969,7 @@ PROGRAMME.figures = (() => {
     },
 
     "essuie-glaces": {
-      nom: "Les essuie-glaces", niveau: "dur", materiel: "Barre de traction",
+      nom: "Les essuie-glaces", niveau: "dur", type: "force", muscles: ["abdos"], materiel: "Barre de traction",
       autreNom: "windshield wipers",
       but: "Suspendu, balayer avec les jambes de gauche à droite.",
       duree: "Souvent 3 à 9 mois.", echauffement: "dos-barre", securite: [...BARRE, "Mouvement lent : aucun élan dans le bas du dos."],
@@ -969,7 +988,7 @@ PROGRAMME.figures = (() => {
     },
 
     "v-sit": {
-      nom: "Le V-sit", niveau: "dur", materiel: "Sans matériel (ou 2 supports)",
+      nom: "Le V-sit", niveau: "dur", type: "force", muscles: ["abdos"], materiel: "Sans matériel (ou 2 supports)",
       but: "Comme le L-sit, mais les jambes pointent vers le ciel.",
       duree: "Souvent 6 mois à 2 ans après le L-sit.", echauffement: "figures-sol", securite: [...SOL, "Étire l'arrière des cuisses chaque jour, sans à-coups."],
       fiabilite: "moyenne", sources: ["vsit", "og"],
@@ -989,7 +1008,7 @@ PROGRAMME.figures = (() => {
     },
 
     "l-sit-ecarte": {
-      nom: "Le L-sit écarté", niveau: "dur", materiel: "Sans matériel (ou 2 supports)",
+      nom: "Le L-sit écarté", niveau: "dur", type: "force", muscles: ["abdos"], materiel: "Sans matériel (ou 2 supports)",
       autreNom: "straddle L-sit",
       but: "Mains entre les jambes, jambes écartées en l'air.",
       duree: "Souvent 3 à 12 mois, surtout pour la souplesse.", echauffement: "figures-sol", securite: [...SOL, "Étire l'intérieur des cuisses doucement, sans à-coups."],
@@ -1010,7 +1029,7 @@ PROGRAMME.figures = (() => {
     },
 
     "planche-bras-plies": {
-      nom: "La planche bras pliés", niveau: "dur", materiel: "Sans matériel",
+      nom: "La planche bras pliés", niveau: "dur", type: "force", muscles: ["pousser"], materiel: "Sans matériel",
       autreNom: "bent arm planche",
       but: "Le corps à l'horizontale, bras pliés, rien sur les coudes.",
       duree: "Souvent 6 mois à 1 an.", echauffement: "figures-sol", securite: SOL,
@@ -1031,7 +1050,7 @@ PROGRAMME.figures = (() => {
     },
 
     "coude-un-bras": {
-      nom: "La planche sur un coude", niveau: "dur", materiel: "Sans matériel",
+      nom: "La planche sur un coude", niveau: "dur", type: "equilibre", materiel: "Sans matériel",
       autreNom: "one arm elbow lever",
       but: "Le corps à l'horizontale, en équilibre sur un seul bras.",
       duree: "Souvent 3 à 12 mois après la version à deux bras.", echauffement: "figures-sol",
@@ -1051,7 +1070,7 @@ PROGRAMME.figures = (() => {
     },
 
     "dragon-squat": {
-      nom: "Le dragon squat", niveau: "dur", materiel: "Sans matériel",
+      nom: "Le dragon squat", niveau: "dur", type: "force", muscles: ["jambes"], materiel: "Sans matériel",
       but: "Un squat sur une jambe, l'autre passe derrière et se tend sur le côté.",
       duree: "Souvent 6 mois à 2 ans.", echauffement: "jambes", securite: [...JAMBES, "Le genou ne doit jamais se tordre : tourne le pied si besoin."],
       fiabilite: "moyenne", sources: ["dragon", "barcross"],
@@ -1071,7 +1090,7 @@ PROGRAMME.figures = (() => {
     },
 
     "muscle-up-anneaux": {
-      nom: "Le muscle-up aux anneaux", niveau: "dur", materiel: "Anneaux",
+      nom: "Le muscle-up aux anneaux", niveau: "dur", type: "force", muscles: ["tirer", "pousser"], materiel: "Anneaux",
       but: "Passer au-dessus des anneaux, sans élan.",
       duree: "Souvent 6 mois à 2 ans.", echauffement: "dos-barre", securite: ANNEAUX,
       fiabilite: "moyenne", sources: ["og", "ringe"],
@@ -1093,7 +1112,7 @@ PROGRAMME.figures = (() => {
     },
 
     "back-lever": {
-      nom: "Le back lever", niveau: "dur", materiel: "Barre ou anneaux",
+      nom: "Le back lever", niveau: "dur", type: "force", muscles: ["tirer"], materiel: "Barre ou anneaux",
       but: "Le corps à l'horizontale sous la barre, ventre vers le sol.",
       duree: "Souvent 6 mois à 2 ans.", echauffement: "dos-barre",
       securite: [...BARRE, "Les coudes travaillent beaucoup : n'augmente que quelques secondes par semaine."],
@@ -1114,7 +1133,7 @@ PROGRAMME.figures = (() => {
     },
 
     "montee-force": {
-      nom: "La montée en force", niveau: "dur", materiel: "Sans matériel",
+      nom: "La montée en force", niveau: "dur", type: "force", muscles: ["pousser"], materiel: "Sans matériel",
       autreNom: "press to handstand",
       but: "Monter en poirier sans sauter, juste avec la force.",
       duree: "Souvent 6 mois à 2 ans.", echauffement: "poirier", securite: TETE_EN_BAS,
@@ -1137,7 +1156,7 @@ PROGRAMME.figures = (() => {
     },
 
     drapeau: {
-      nom: "Le drapeau humain", niveau: "dur", materiel: "Poteau ou espalier",
+      nom: "Le drapeau humain", niveau: "dur", type: "force", muscles: ["tirer", "pousser"], materiel: "Poteau ou espalier",
       but: "Le corps à l'horizontale, accroché à un poteau.",
       duree: "Souvent 6 à 18 mois.", echauffement: "dos-barre",
       securite: ["Un poteau très solide, qui ne tourne pas et ne glisse pas.", "Échauffe épaules, coudes et poignets.", "Redescends toujours lentement.", "Douleur à l'épaule ou au coude : tu arrêtes."],
@@ -1158,7 +1177,7 @@ PROGRAMME.figures = (() => {
     },
 
     "front-lever": {
-      nom: "Le front lever", niveau: "dur", materiel: "Barre ou anneaux",
+      nom: "Le front lever", niveau: "dur", type: "force", muscles: ["tirer"], materiel: "Barre ou anneaux",
       but: "Le corps à l'horizontale sous la barre, dos vers le sol.",
       duree: "Souvent 1 à 2 ans.", echauffement: "dos-barre", securite: [...BARRE, "Bras toujours tendus : augmente les secondes lentement pour les coudes."],
       fiabilite: "solide", sources: ["front", "og", "craft"],
@@ -1181,7 +1200,7 @@ PROGRAMME.figures = (() => {
        TRÈS DUR
        ================================================================= */
     "traction-un-bras": {
-      nom: "La traction à un bras", niveau: "tres-dur", materiel: "Barre de traction",
+      nom: "La traction à un bras", niveau: "tres-dur", type: "force", muscles: ["tirer"], materiel: "Barre de traction",
       but: "Une traction complète avec un seul bras.",
       duree: "Plusieurs années. Les coudes doivent avoir le temps de s'adapter.", echauffement: "dos-barre",
       securite: [...BARRE, "C'est la figure qui fatigue le plus les coudes : 2 séances par semaine maximum."],
@@ -1200,7 +1219,7 @@ PROGRAMME.figures = (() => {
     },
 
     "poirier-une-main": {
-      nom: "Le poirier à une main", niveau: "tres-dur", materiel: "Sans matériel",
+      nom: "Le poirier à une main", niveau: "tres-dur", type: "equilibre", materiel: "Sans matériel",
       but: "En équilibre sur une seule main.",
       duree: "Plusieurs années de pratique régulière.", echauffement: "poirier", securite: [...TETE_EN_BAS, EXTREME],
       fiabilite: "moyenne", sources: ["unemainpoirier", "unemaingmb", "og"],
@@ -1220,7 +1239,7 @@ PROGRAMME.figures = (() => {
     },
 
     planche: {
-      nom: "La planche", niveau: "tres-dur", materiel: "Sans matériel (ou 2 supports)",
+      nom: "La planche", niveau: "tres-dur", type: "force", muscles: ["pousser"], materiel: "Sans matériel (ou 2 supports)",
       autreNom: "full planche",
       but: "Tout le corps à l'horizontale, porté seulement par les bras tendus.",
       duree: "Souvent 2 à 5 ans.", echauffement: "figures-sol",
@@ -1242,7 +1261,7 @@ PROGRAMME.figures = (() => {
     },
 
     "pompe-90": {
-      nom: "La pompe à 90 degrés", niveau: "tres-dur", materiel: "Sans matériel",
+      nom: "La pompe à 90 degrés", niveau: "tres-dur", type: "force", muscles: ["pousser"], materiel: "Sans matériel",
       but: "Du poirier à la planche bras pliés, puis retour en poirier.",
       duree: "Souvent plus de 2 ans.", echauffement: "poirier", securite: [...TETE_EN_BAS, EXTREME],
       fiabilite: "faible", sources: ["plies", "hspu"],
@@ -1260,7 +1279,7 @@ PROGRAMME.figures = (() => {
     },
 
     "croix-de-fer": {
-      nom: "La croix de fer", niveau: "tres-dur", materiel: "Anneaux",
+      nom: "La croix de fer", niveau: "tres-dur", type: "force", muscles: ["pousser", "tirer"], materiel: "Anneaux",
       but: "Entre les anneaux, les bras ouverts à l'horizontale.",
       duree: "Plusieurs années.", echauffement: "dos-barre", securite: [...ANNEAUX, EXTREME],
       fiabilite: "moyenne", sources: ["croix", "og"],
@@ -1278,7 +1297,7 @@ PROGRAMME.figures = (() => {
     },
 
     "pompe-planche": {
-      nom: "La pompe en planche", niveau: "tres-dur", materiel: "Sans matériel (ou 2 supports)",
+      nom: "La pompe en planche", niveau: "tres-dur", type: "force", muscles: ["pousser"], materiel: "Sans matériel (ou 2 supports)",
       but: "Une pompe sans que les pieds touchent le sol.",
       duree: "Plusieurs années.", echauffement: "figures-sol", securite: [...SOL, EXTREME],
       fiabilite: "moyenne", sources: ["og", "planche"],
@@ -1296,7 +1315,7 @@ PROGRAMME.figures = (() => {
     },
 
     hefesto: {
-      nom: "Le hefesto", niveau: "tres-dur", materiel: "Barre de traction",
+      nom: "Le hefesto", niveau: "tres-dur", type: "force", muscles: ["tirer"], materiel: "Barre de traction",
       but: "La barre dans le dos, monter avec la force des biceps.",
       duree: "Souvent plus de 2 ans.", echauffement: "dos-barre",
       securite: [...BARRE, "Les biceps et les coudes prennent très cher : n'y va jamais sans échauffement.", EXTREME],
@@ -1315,7 +1334,7 @@ PROGRAMME.figures = (() => {
     },
 
     "traction-360": {
-      nom: "La traction 360", niveau: "tres-dur", materiel: "Barre de traction",
+      nom: "La traction 360", niveau: "tres-dur", type: "force", muscles: ["tirer"], materiel: "Barre de traction",
       but: "Lâcher la barre, faire un tour complet et la reprendre.",
       duree: "Souvent plus de 2 ans.", echauffement: "dos-barre",
       securite: [...BARRE, "Barre sèche, tapis épais dessous, rien autour.", "Apprends-la avec quelqu'un qui sait la faire.", EXTREME],
@@ -1334,7 +1353,7 @@ PROGRAMME.figures = (() => {
     },
 
     manna: {
-      nom: "La manna", niveau: "tres-dur", materiel: "Sans matériel (ou 2 supports)",
+      nom: "La manna", niveau: "tres-dur", type: "force", muscles: ["abdos"], materiel: "Sans matériel (ou 2 supports)",
       but: "Mains derrière soi, hanches hautes, jambes au-dessus du visage.",
       duree: "Plusieurs années.", echauffement: "figures-sol", securite: [...SOL, EXTREME],
       fiabilite: "moyenne", sources: ["vsit", "og"],
@@ -1350,7 +1369,7 @@ PROGRAMME.figures = (() => {
     },
 
     "front-lever-un-bras": {
-      nom: "Le front lever à un bras", niveau: "tres-dur", materiel: "Barre de traction",
+      nom: "Le front lever à un bras", niveau: "tres-dur", type: "force", muscles: ["tirer"], materiel: "Barre de traction",
       but: "Le corps à l'horizontale, pendu par une seule main.",
       duree: "Plusieurs années après le front lever.", echauffement: "dos-barre", securite: [...BARRE, EXTREME],
       fiabilite: "faible", sources: ["front1", "front"],
@@ -1368,7 +1387,7 @@ PROGRAMME.figures = (() => {
     },
 
     victorian: {
-      nom: "Le victorian", niveau: "tres-dur", materiel: "Anneaux ou barres",
+      nom: "Le victorian", niveau: "tres-dur", type: "force", muscles: ["tirer"], materiel: "Anneaux ou barres",
       but: "Le corps à l'horizontale, dos vers le sol, à la hauteur des mains.",
       duree: "Plusieurs années. Même chez les gymnastes, c'est rare.", echauffement: "dos-barre", securite: [...ANNEAUX, EXTREME],
       fiabilite: "faible", sources: ["victorian", "world"],
@@ -1384,7 +1403,7 @@ PROGRAMME.figures = (() => {
     },
 
     maltese: {
-      nom: "Le maltese", niveau: "tres-dur", materiel: "2 supports ou anneaux",
+      nom: "Le maltese", niveau: "tres-dur", type: "force", muscles: ["pousser"], materiel: "2 supports ou anneaux",
       but: "Une planche encore plus basse, les bras ouverts sur les côtés.",
       duree: "Plusieurs années après la planche.", echauffement: "figures-sol", securite: [...SOL, EXTREME],
       fiabilite: "faible", sources: ["maltese", "og"],

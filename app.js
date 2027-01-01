@@ -42,6 +42,7 @@ function donneesVides() {
     seancesSautees: {},         // { "lundi de la semaine": ["cle@jourPrevu"] } (séance ratée laissée tomber)
     echauffements: {},          // { "2026-11-14": "fait" | "passe" }
     etirementsFaits: {},        // { "2026-11-14": { pousser: "fait" | "passe" } }
+    figuresSemaine: {},         // case Figures du planning : { "2027-01-05": "equilibre" | "force" } (voir semaine-figures.js)
     figures: {},                // onglet Figures : { poirier: { journal, validees, niveau } } (voir figures.js)
     derniereSauvegarde: null,   // date du dernier export (fichier de sauvegarde)
     rappelSauvegardeMasque: null // jour où tu as appuyé sur « Plus tard »
@@ -1271,7 +1272,7 @@ function pagePlanning() {
       </div>`;
   if (!duJour.length) {
     const suite = JOURS.slice(JOURS.indexOf(aujourdhui) + 1).find(j => plan[j].length);
-    html += `<h2>Repos 😴</h2><p class="doux">${suite ? `Prochaine séance : ${suite} (${plan[suite].map(nomElement).join(", ")}).` : "Pas d'autre séance cette semaine."}</p>`;
+    html += `<h2>${choixFigures(dateAujourdhui) ? "Figures" : "Repos 😴"}</h2><p class="doux">${suite ? `Prochaine séance : ${suite} (${plan[suite].map(nomElement).join(", ")}).` : "Pas d'autre séance cette semaine."}</p>`;
   } else {
     html += `<div class="hero-liste">`;
     duJour.forEach((el, k) => {
@@ -1282,7 +1283,7 @@ function pagePlanning() {
       ? `<a class="bouton" href="#/seance/${prochaine}">▶ ${commencee(prochaine) ? "Continuer" : "Commencer"} : ${esc(PROGRAMME.seances[prochaine].nom)}</a>`
       : `<p class="hero-fini">✅ Tout est fait pour aujourd'hui</p>`;
   }
-  html += `</section>`;
+  html += figuresDuJour(dateAujourdhui) + `</section>`;
   html += cartesRatees(); // séances ratées : juste sous la carte du jour
 
   // --- Propositions (compactes) ---
@@ -1321,13 +1322,13 @@ function pagePlanning() {
         <div class="ligne-decaler">${el.jour !== el.jourPrevu ? `<span class="doux">↪ décalée du ${el.jourPrevu}</span>` : "<span></span>"}
           <button class="lien" data-ouvrir="${idForm}">Décaler</button></div>${formulaireDecaler(el, idForm)}</div>`;
     });
-    html += `</div></div>`;
+    html += ligneFigures(dateJour) + `</div></div>`;
   }
   html += `</div></div>`;
 
   html += `<details class="carte rappels"><summary><h3>Rappels</h3></summary><ul class="doux">
       ${REGLES.rappels.map(r => `<li>${esc(r)}</li>`).join("")}</ul></details>`;
-  return { titre: "Planning", html, apres: () => { brancherPropositions(); brancherDouleurs(); brancherRappelSauvegarde(); brancherDecalages(); } };
+  return { titre: "Planning", html, apres: () => { brancherPropositions(); brancherDouleurs(); brancherRappelSauvegarde(); brancherDecalages(); brancherFiguresSemaine(); } };
 }
 
 // ----- Échauffement (en haut des séances qui en ont un) -----
@@ -2477,6 +2478,12 @@ function pageReglages() {
       return `<div class="ligne-histo">${esc(x.nom)} : ${a.objectif !== undefined ? a.objectif + " " + unite(x) : ""}${a.chargeKg !== undefined ? " " + kg(a.chargeKg) : ""}${a.version ? " version " + a.version : ""}
         <button class="lien" data-reinit="${id}">revenir au programme</button></div>`;
     }).join("")}</div>` : ""}
+
+    <div class="carte">
+      <h3>🔍 Vérificateur</h3>
+      <p class="doux">Il rejoue des semaines d'entraînement inventées et contrôle que l'app réagit bien. Tes vraies données ne sont pas touchées.</p>
+      <a class="bouton secondaire" href="tests.html">Vérifier l'app</a>
+    </div>
 
     <div class="carte">
       <h3>Zone dangereuse</h3>

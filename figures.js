@@ -214,14 +214,18 @@ function dessinAnime(nom, legende) {
 
 /* ----- La liste des figures, triée par difficulté ----- */
 let filtreFigures = "tout";  // "tout", "facile", "moyen", "dur" ou "tres-dur"
+let filtreType = null;       // null (les deux), "equilibre" ou "force"
 let defilementFigures = 0;   // pour revenir au même endroit de la liste
+
+// Le repère « Équilibre » ou « Force »
+const pastilleType = fig => `<span class="type-fig type-${fig.type}">${TYPES_FIGURES[fig.type].nom}</span>`;
 
 function carteFigure(id) {
   const fig = PROGRAMME.figures[id];
   const reussie = figureReussie(id);
   return `<a class="carte-fig niv-${fig.niveau}" href="#/figure/${id}">
       <span class="fig-image">${vignette(dessinFigure(fig))}${reussie ? `<span class="fig-reussie">✓ Réussie</span>` : ""}</span>
-      <span class="fig-texte"><strong>${esc(fig.nom)}</strong><span class="doux">${esc(fig.materiel.split(" (")[0])}</span></span>
+      <span class="fig-texte"><strong>${esc(fig.nom)}</strong><span class="doux">${esc(fig.materiel.split(" (")[0])}</span>${pastilleType(fig)}</span>
       ${!reussie && figureCommencee(id) ? barreProgres(id) : ""}
     </a>`;
 }
@@ -245,17 +249,20 @@ function pageFigures() {
   const niveaux = Object.entries(NIVEAUX_FIGURES);
   const boutons = [["tout", { nom: "Tout" }], ...niveaux].map(([cle, n]) =>
     `<button class="niv-${cle}" data-niveau="${cle}" aria-pressed="${filtreFigures === cle}">${n.nom}</button>`).join("");
+  const boutonsType = Object.entries(TYPES_FIGURES).map(([cle, t]) =>
+    `<button class="type-${cle}" data-type="${cle}" aria-pressed="${filtreType === cle}">${t.nom}</button>`).join("");
 
   const sections = niveaux.filter(([cle]) => filtreFigures === "tout" || filtreFigures === cle).map(([cle, n]) => {
-    const ids = Object.keys(PROGRAMME.figures).filter(id => PROGRAMME.figures[id].niveau === cle);
+    const ids = Object.keys(PROGRAMME.figures).filter(id => PROGRAMME.figures[id].niveau === cle && (!filtreType || PROGRAMME.figures[id].type === filtreType));
     return `<section class="niv-${cle}">
-        <h2 class="niveau-titre">${jaugeNiveau(cle)} ${n.nom} <span class="doux">${ids.length} figures · ${n.temps}</span></h2>
+        <h2 class="niveau-titre">${jaugeNiveau(cle)} ${n.nom} <span class="doux">${ids.length} figure${ids.length > 1 ? "s" : ""} · ${n.temps}</span></h2>
         <div class="grille-figures">${ids.map(carteFigure).join("")}</div>
       </section>`;
   }).join("");
 
-  const html = `<div class="filtre" role="group" aria-label="Trier par difficulté">${boutons}</div>
-    ${filtreFigures === "tout" ? figuresEnCours() : ""}
+  const html = `<div class="filtre"><div class="filtre-niveaux" role="group" aria-label="Trier par difficulté">${boutons}</div>
+      <div class="filtre-types" role="group" aria-label="Trier par type">${boutonsType}</div></div>
+    ${filtreFigures === "tout" && !filtreType ? figuresEnCours() : ""}
     ${sections}
     <p class="doux centre figures-note">Choisis-en une ou deux à la fois. Les durées sont des ordres de grandeur : chacun son rythme. Rien ici ne change ton planning ni ta progression.</p>`;
 
@@ -267,6 +274,11 @@ function pageFigures() {
 function brancherFigures() {
   document.querySelectorAll("[data-niveau]").forEach(b => b.onclick = () => {
     filtreFigures = b.dataset.niveau;
+    afficher();
+  });
+  // Équilibre ou Force : toucher une 2e fois pour tout revoir
+  document.querySelectorAll("[data-type]").forEach(b => b.onclick = () => {
+    filtreType = filtreType === b.dataset.type ? null : b.dataset.type;
     afficher();
   });
   // On retient où tu en étais dans la liste, pour y revenir après
@@ -334,7 +346,7 @@ function pageFigure(idFig) {
   const html = `${cartesDouleur()}
     <div class="carte figure-hero niv-${fig.niveau}">
       <div class="fig-image">${dessinAnime(dessinFigure(fig), fig.nom)}</div>
-      <div class="figure-infos"><span class="pastille-niveau">${jaugeNiveau(fig.niveau)} ${niveau.nom}</span>
+      <div class="figure-infos"><span class="pastille-niveau">${jaugeNiveau(fig.niveau)} ${niveau.nom}</span> ${pastilleType(fig)}
         <p>${esc(fig.but)}</p><p class="doux">${esc(fig.materiel)}</p></div>
     </div>
     ${apresElle.length ? `<div class="carte succes"><h3>Figure réussie 🎉</h3>
@@ -357,7 +369,7 @@ function pageFigure(idFig) {
     </details>
     <details class="carte"><summary>⏱️ Combien de temps, et d'où ça vient</summary>
       <p>${esc(fig.duree)}</p>
-      <p>${esc(fig.frequence || FREQUENCE_FIGURES)}</p>
+      <p>${esc(fig.frequence || FREQUENCE_FIGURES[fig.type])}</p>
       <p>${esc(FIABILITE_FIGURES[fig.fiabilite])}</p>
       <ul class="figure-liste">${fig.sources.map(cle => SOURCES_FIGURES[cle]).map(([nom, url]) =>
         `<li><a href="${url}" target="_blank" rel="noopener noreferrer">${esc(nom)}</a></li>`).join("")}</ul>

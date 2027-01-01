@@ -5,6 +5,7 @@ Elle s'adapte à tes performances avec des règles simples (sans IA, sans clé d
 
 ## Fonctions
 - **Planning** de la semaine par catégorie (pousser, abdos, jambes, dos, bras, grip).
+- **Figures dans la semaine** : chaque jour, Équilibre (20 min) ou Force (30 min), avec repos et avertissements.
 - **Fiches d'exercices** : séries, reps, repos, niveau, étapes, versions plus facile / plus difficile.
 - **Suivi rapide** : « J'ai tout fait », « J'ai fait moins », « Trop dur », saisie détaillée, case douleur.
 - **Adaptation** par double palier + règles de prudence en cas de douleur, toujours expliquées.
@@ -12,8 +13,8 @@ Elle s'adapte à tes performances avec des règles simples (sans IA, sans clé d
 - **Historique** et graphiques par exercice.
 - **Sauvegarde** : export / import d'un fichier JSON.
 
-## Vérifier les règles
-Ouvre `tests.html` (ex. https://math-pixel898.github.io/Calistenie-planning/tests.html) : la page simule plusieurs semaines de séances fictives et montre ce que l'app propose. Tes vraies données ne sont pas touchées.
+## Le vérificateur
+Ouvre Réglages → « Vérifier l'app », ou `tests.html` (ex. https://math-pixel898.github.io/Calistenie-planning/tests.html) : la page simule plusieurs semaines de séances fictives et montre ce que l'app propose. Tes vraies données ne sont pas touchées.
 
 ## Les fichiers
 | Fichier | Rôle |
@@ -24,7 +25,8 @@ Ouvre `tests.html` (ex. https://math-pixel898.github.io/Calistenie-planning/test
 | `figures-programme.js` | **les figures** (48, classées facile / moyen / dur / très dur), leurs étapes, conseils et sources |
 | `figures-dessins.js` | les dessins animés des figures |
 | `figures.js` | le fonctionnement de l'onglet Figures (tri, étapes, chrono) |
-| `tests.html`, `tests.js` | la page de tests des règles d'adaptation |
+| `semaine-figures.js` | la case Figures de chaque jour (équilibre ou force, repos, avertissements) |
+| `tests.html`, `tests.js` | le vérificateur : il contrôle les règles et appuie sur les boutons |
 | `index.html`, `style.css` | la page et son apparence (mode sombre automatique) |
 | `manifest.json`, `sw.js`, `icones/` | installation sur l'écran d'accueil et mode hors connexion |
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Tests des règles</title>
+  <title>Vérificateur</title>
   <link rel="stylesheet" href="style.css">
   <style>
     body { padding-bottom: 24px; }
@@ -17,7 +17,7 @@
   </style>
 </head>
 <body>
-  <header class="entete"><h1>Tests des règles d'adaptation</h1></header>
+  <header class="entete"><a class="retour" href="./" aria-label="Retour à l'app">‹</a><h1>Vérificateur</h1></header>
   <main id="resultats">Tests en cours…</main>
   <!-- MODE_TEST : l'app utilise une mémoire à part, tes vraies données ne sont pas touchées -->
   <script>window.MODE_TEST = true;</script>
@@ -26,6 +26,7 @@
   <script src="figures-dessins.js"></script>
   <script src="figures-programme.js"></script>
   <script src="figures.js"></script>
+  <script src="semaine-figures.js"></script>
   <script src="app.js"></script>
   <script src="tests.js"></script>
 </body>

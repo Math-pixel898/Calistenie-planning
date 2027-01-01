@@ -8,10 +8,10 @@
    Tes données d'entraînement ne sont PAS ici : elles sont dans le
    localStorage, que ce fichier ne touche jamais.
    ===================================================================== */
-const CACHE = "calisthenie-v34";
+const CACHE = "calisthenie-v35";
 const FICHIERS = [
   "./", "index.html", "style.css", "app.js", "programme.js", "illustrations.js", "figures-dessins.js",
-  "figures-programme.js", "figures.js", "manifest.json",
+  "figures-programme.js", "figures.js", "semaine-figures.js", "manifest.json",
   "icones/icone-192.png", "icones/icone-512.png", "tests.html", "tests.js"
 ];
 

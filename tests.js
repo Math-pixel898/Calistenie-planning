@@ -315,6 +315,202 @@ const baisse = l => l.a.sens === "baisser";
   donnees = donneesVides();
 }
 
+/* ---------- 9. La case « Figures » de chaque jour : équilibre ou force ----------
+   Les bonnes réponses sont écrites à la main ici, sans utiliser les calculs de
+   l'app : si l'app se trompe, les deux ne sont plus d'accord et c'est signalé. */
+{
+  const essai = (texte, test) => {
+    let ok = false, erreur = "";
+    try { ok = test(); } catch (e) { erreur = ` — erreur : ${e.message}`; }
+    verifier(ok, `9 — ${texte}${erreur}`);
+  };
+  // n jours après une date (calcul à part, exprès différent de celui de l'app)
+  const plus = (iso, n) => { const [a, m, j] = iso.split("-").map(Number); return new Date(Date.UTC(a, m - 1, j + n)).toISOString().slice(0, 10); };
+  const LUNDI = "2030-01-07"; // un lundi dans le futur
+  const remettre = () => { donnees = donneesVides(); donnees.dateDebut = "2025-01-01"; };
+  // "F.E...." = lundi force, mercredi équilibre
+  const remplir = (lettres, lundi = LUNDI) => { remettre(); [...lettres].forEach((l, i) => { if (l !== ".") choisirFigures(plus(lundi, i), l === "F" ? "force" : "equilibre"); }); };
+  const surSemaine = (fn, n = 7, lundi = LUNDI) => Array.from({ length: n }, (_, i) => fn(plus(lundi, i)) ? "1" : "0").join("");
+  const alertes = (n, lundi) => surSemaine(d => alertesFigures(d).length > 0, n, lundi);
+  const repos = (n, lundi) => surSemaine(forceAuRepos, n, lundi);
+
+  // Le classement
+  const parType = t => Object.keys(PROGRAMME.figures).filter(id => PROGRAMME.figures[id].type === t);
+  essai("chaque figure est classée équilibre ou force", () => parType("equilibre").length + parType("force").length === Object.keys(PROGRAMME.figures).length);
+  essai("équilibre : poirier, grenouille, trépied, marcher sur les mains", () => ["poirier", "grenouille", "trepied", "marche-mains"].every(id => parType("equilibre").includes(id)));
+  essai("force : pistol squat, L-sit, front lever, muscle-up, planche", () => ["pistol-squat", "l-sit", "front-lever", "muscle-up", "planche"].every(id => parType("force").includes(id)));
+  essai("chaque figure de force dit quels muscles elle fatigue", () => parType("force").every(id => PROGRAMME.figures[id].muscles?.length && PROGRAMME.figures[id].muscles.every(m => ["pousser", "tirer", "jambes", "abdos"].includes(m))));
+
+  // Choisir, changer, enlever
+  essai("au départ, rien n'est choisi et aucun message", () => { remettre(); return choixFigures(LUNDI) === null && alertes() === "0000000" && repos() === "0000000"; });
+  essai("équilibre = 20 min, force = 30 min", () => {
+    remplir("EF"); const [e, f] = [ligneFigures(LUNDI), ligneFigures(plus(LUNDI, 1))];
+    return /20 min/.test(e) && !/30 min/.test(e) && /30 min/.test(f) && !/20 min/.test(f);
+  });
+  essai("le choix va au bon jour, et seulement à lui", () => { remplir("..F"); return surSemaine(d => choixFigures(d) === "force") === "0010000"; });
+  essai("changer d'avis remplace le choix", () => { remplir("F"); choisirFigures(LUNDI, "equilibre"); return choixFigures(LUNDI) === "equilibre" && repos() === "0000000"; });
+  essai("enlever le choix ne laisse rien", () => { remplir("F"); choisirFigures(LUNDI, null); return choixFigures(LUNDI) === null && JSON.stringify(donnees.figuresSemaine) === "{}"; });
+
+  // Force : un jour de repos
+  essai("force le mardi : repos de la force le mercredi, et seulement le mercredi", () => { remplir(".F"); return repos() === "0010000"; });
+  essai("force un jour sur deux : aucun avertissement", () => { remplir("F.F.F.F"); return alertes() === "0000000"; });
+  essai("force 2 jours d'affilée : avertissement le 2e jour", () => { remplir(".FF"); return alertes() === "0010000" && /dangereux/.test(alertesFigures(plus(LUNDI, 2))[0]); });
+  essai("force 2 jours d'affilée : rien n'est bloqué", () => { remplir(".FF"); return choixFigures(plus(LUNDI, 1)) === "force" && choixFigures(plus(LUNDI, 2)) === "force"; });
+  essai("force 3 jours d'affilée : avertissement le 2e et le 3e jour", () => { remplir("FFF"); return alertes() === "0110000"; });
+  essai("force le dimanche : repos le lundi de la semaine d'après", () => { remplir("......F"); return repos(9) === "000000010"; });
+  essai("force le dimanche puis le lundi : avertissement le lundi", () => { remplir("......FF"); return alertes(9) === "000000010"; });
+  essai("le lendemain d'une force, l'équilibre ne déclenche rien", () => { remplir("FE.FE"); return alertes() === "0000000"; });
+
+  // Équilibre : à partir de 5 fois dans la semaine
+  essai("équilibre 4 fois dans la semaine, même d'affilée : aucun avertissement", () => { remplir("EEEE"); return alertes() === "0000000"; });
+  essai("équilibre 5 fois : avertissement à la 5e", () => { remplir("EEEEE"); return alertes() === "0000100" && /dangereux/.test(alertesFigures(plus(LUNDI, 4))[0]); });
+  essai("5 fois, mais pas d'affilée : avertissement aussi", () => { remplir("EE.EE.E"); return alertes() === "0000001"; });
+  essai("équilibre 7 fois : avertissement à la 5e, 6e et 7e, rien n'est bloqué", () => { remplir("EEEEEEE"); return alertes() === "0000111" && surSemaine(d => choixFigures(d) === "equilibre") === "1111111"; });
+  essai("le compte repart à zéro le lundi", () => { remplir("...EEEEEEE"); return alertes(10) === "0000000000"; });
+  essai("la force ne compte pas dans les 5 fois équilibre", () => { remplir("EEEEF.F"); return alertes() === "0000000"; });
+
+  // Ce qui est vraiment noté compte, même sans l'avoir choisi dans le planning
+  const noter = (fig, date) => { figureModifiable(fig).journal.push({ date, etape: PROGRAMME.figures[fig].etapes[1].id, valeurs: [1] }); };
+  essai("une figure de force notée sans être choisie compte : repos le lendemain", () => { remettre(); noter("pistol-squat", LUNDI); return repos() === "0100000"; });
+  essai("une figure d'équilibre notée sans être choisie compte dans les 5 fois", () => { remplir("EEEE"); noter("poirier", plus(LUNDI, 5)); return alertes() === "0000010"; });
+  essai("noter ce qu'on a choisi ne compte pas double", () => { remplir("EEEE"); [0, 1, 2, 3].forEach(n => { noter("poirier", plus(LUNDI, n)); noter("grenouille", plus(LUNDI, n)); }); return alertes() === "0000000"; });
+
+  // Force : ce qui va bien chaque jour, selon les vraies séances (v = juste avant la séance, l = libre, x = trop proche)
+  const ATTENDU = { pousser: "vxlxvxx", tirer: "xllxvxv", jambes: "lxvxxvx", abdos: "vxllxvx" };
+  const lettres = m => Array.from({ length: 7 }, (_, i) => ({ avant: "v", libre: "l", fatigue: "x" })[etatMuscle(m, plus(LUNDI, i))]).join("");
+  for (const [m, attendu] of Object.entries(ATTENDU)) essai(`force « ${m} » : les bons jours de la semaine (${attendu})`, () => { remettre(); return lettres(m) === attendu; });
+  essai("séance jambes décalée au jeudi : le mercredi devient trop proche, le jeudi devient bon", () => {
+    remettre(); decaler(planSemaine(LUNDI).mercredi.find(e => e.cle === "jambes"), "jeudi", LUNDI);
+    return lettres("jambes") === "llxvxvx";
+  });
+  essai("la veille, une séance ratée ne compte pas ; une séance faite compte", () => {
+    remettre(); const mardi = "2026-01-06"; // dans le passé
+    const ratee = etatMuscle("pousser", mardi);
+    exercicesDe("pousser").forEach(exo => donnees.journal.push({ id: "t" + exo, date: new Date("2026-01-05T18:00:00").toISOString(), seance: "pousser", exo }));
+    return ratee === "libre" && etatMuscle("pousser", mardi) === "fatigue";
+  });
+
+  // Les idées de figures
+  const idees = (date, type) => ideesFigures(date, type).map(i => i.id);
+  essai("les idées sont du bon type, 3 au plus, et jamais « dur » au début", () => { remettre(); return [0, 1, 2, 3, 4, 5, 6].every(n => ["force", "equilibre"].every(t => {
+    const l = idees(plus(LUNDI, n), t);
+    return l.length > 0 && l.length <= 3 && l.every(id => PROGRAMME.figures[id].type === t && ["facile", "moyen"].includes(PROGRAMME.figures[id].niveau));
+  })); });
+  essai("force le mercredi : le pistol squat, juste avant les jambes", () => { remettre(); return ideesFigures(plus(LUNDI, 2), "force").some(i => i.id === "pistol-squat" && /Jambes/.test(i.avant)); });
+  essai("force le mardi : rien pour les pompes, les abdos ni les jambes", () => { remettre(); return idees(plus(LUNDI, 1), "force").every(id => PROGRAMME.figures[id].muscles.join() === "tirer"); });
+  essai("la figure que tu travailles déjà passe en premier", () => { remettre(); noter("poirier", "2029-12-01"); return idees(LUNDI, "equilibre")[0] === "poirier"; });
+  essai("une figure réussie n'est plus proposée", () => { remettre(); validerEtape("grenouille", PROGRAMME.figures.grenouille.etapes.at(-1).id, true); return !idees(LUNDI, "equilibre").includes("grenouille"); });
+
+  // Rien ne se décale : deux ans de choix au hasard, comparés à un calcul à part
+  essai("2 ans de semaines au hasard : messages justes, planning et progression identiques", () => {
+    remettre();
+    seanceFictive("pompes-classiques", 0); seanceFictive("squat", 2);
+    const DEPART = "2028-01-03", SEMAINES = 104; // un lundi ; avec un 29 février et les changements d'heure
+    decaler(planSemaine(DEPART).lundi[0], "mardi", DEPART);
+    decaler(planSemaine(plus(DEPART, 70)).dimanche[0], "jeudi", plus(DEPART, 70));
+    const photo = () => JSON.stringify([
+      Array.from({ length: SEMAINES }, (_, s) => plus(DEPART, 7 * s)).concat(lundiDe()).map(l => [planSemaine(l), bilanSemaine(l), seancesRatees(l)]),
+      Object.keys(PROGRAMME.exercices).map(id => prevu(id)), propositionsEnAttente(), { ...donnees, figuresSemaine: 0 }]);
+    const avant = photo();
+    let graine = 7; const hasard = () => (graine = (graine * 16807) % 2147483647) / 2147483647;
+    const choix = Array.from({ length: SEMAINES * 7 }, () => { const x = hasard(); return x < 0.45 ? "equilibre" : x < 0.75 ? "force" : null; });
+    choix.forEach((c, i) => { if (c) choisirFigures(plus(DEPART, i), c); });
+    let faux = 0, nbForce = 0, nbEquilibre = 0;
+    choix.forEach((c, i) => {
+      const date = plus(DEPART, i);
+      const deSuite = c === "force" && choix[i - 1] === "force";
+      const trop = c === "equilibre" && choix.slice(i - (i % 7), i + 1).filter(x => x === "equilibre").length >= 5;
+      if (deSuite) nbForce++;
+      if (trop) nbEquilibre++;
+      if (choixFigures(date) !== c || alertesFigures(date).length !== (deSuite || trop ? 1 : 0) || forceAuRepos(date) !== (choix[i - 1] === "force")) faux++;
+    });
+    return faux === 0 && nbForce > 20 && nbEquilibre > 20 && photo() === avant;
+  });
+  essai("une ancienne sauvegarde sans cette case marche toujours", () => {
+    remettre(); delete donnees.figuresSemaine;
+    const lu = choixFigures(LUNDI) === null && alertesFigures(LUNDI).length === 0;
+    choisirFigures(LUNDI, "force");
+    return lu && choixFigures(LUNDI) === "force";
+  });
+  essai("le planning affiche la case Figures 7 jours sur 7, sans « undefined »", () => {
+    remettre(); const lundi = lundiDe();
+    [..."FFEEEEE"].forEach((l, i) => choisirFigures(plus(lundi, i), l === "F" ? "force" : "equilibre"));
+    const h = pagePlanning().html;
+    return Array.from({ length: 7 }, (_, i) => plus(lundi, i)).every(d => h.split(`data-figures-jour="${d}"`).length >= 3) && !/undefined|NaN|\[object/.test(h);
+  });
+  // On appuie pour de vrai sur les boutons, et on lit ce qui s'affiche
+  {
+    const zone = document.createElement("div"); zone.hidden = true; document.body.appendChild(zone);
+    const garde = [afficher, toast]; let bulles = [];
+    afficher = () => { zone.innerHTML = pagePlanning().html; brancherFiguresSemaine(); };
+    toast = t => bulles.push(t);
+    const jour = n => plus(lundiDe(), n);
+    const bouton = (n, type, ou = ".semaine") => zone.querySelector(`${ou} [data-figures-jour="${jour(n)}"][data-type-figures="${type}"]`);
+    const texteJour = n => bouton(n, "force").closest(".figures-jour").textContent;
+    const allumes = () => [...zone.querySelectorAll('.semaine [data-figures-jour][aria-pressed="true"]')].map(b => b.dataset.figuresJour + " " + b.dataset.typeFigures).join();
+    const debut = () => { remettre(); bulles = []; afficher(); };
+
+    essai("bouton Force d'un jour : enregistre Force, ce jour-là, et s'allume tout seul", () => [0, 1, 2, 3, 4, 5, 6].every(n => {
+      debut(); bouton(n, "force").click();
+      return JSON.stringify(donnees.figuresSemaine) === JSON.stringify({ [jour(n)]: "force" }) && allumes() === jour(n) + " force";
+    }));
+    essai("bouton Équilibre d'un jour : enregistre Équilibre, et remplace Force", () => {
+      debut(); bouton(3, "force").click(); bouton(3, "equilibre").click();
+      return JSON.stringify(donnees.figuresSemaine) === JSON.stringify({ [jour(3)]: "equilibre" }) && allumes() === jour(3) + " equilibre";
+    });
+    essai("toucher une 2e fois le même bouton l'enlève", () => { debut(); bouton(2, "force").click(); bouton(2, "force").click(); return allumes() === "" && choixFigures(jour(2)) === null; });
+    essai("après Force, le lendemain affiche « Force au repos », pas les autres jours", () => {
+      debut(); bouton(1, "force").click();
+      return [0, 1, 2, 3, 4, 5, 6].filter(n => /Force au repos/.test(texteJour(n))).join() === "2";
+    });
+    essai("Force 2 jours d'affilée : l'avertissement s'affiche, avec une bulle", () => {
+      debut(); bouton(1, "force").click(); const avant = zone.textContent.includes("dangereux") || bulles.length > 0;
+      bouton(2, "force").click();
+      return !avant && /Force 2 jours d'affilée.*dangereux/.test(texteJour(2)) && bulles.length === 1;
+    });
+    essai("la bulle vient aussi si on choisit le 1er des 2 jours en dernier", () => { debut(); bouton(2, "force").click(); bouton(1, "force").click(); return bulles.length === 1; });
+    essai("5e Équilibre : l'avertissement s'affiche, pas avant", () => {
+      debut(); [0, 1, 2, 4].forEach(n => bouton(n, "equilibre").click()); const avant = zone.textContent.includes("dangereux") || bulles.length > 0;
+      bouton(6, "equilibre").click();
+      return !avant && /Équilibre 5 fois.*dangereux/.test(texteJour(6)) && bulles.length === 1;
+    });
+    essai("la carte du jour a sa case Figures, qui suit le même choix", () => {
+      debut(); const n = JOURS.indexOf(jourDuJour());
+      bouton(n, "equilibre", ".jour-hero").click();
+      return bouton(n, "equilibre", ".jour-hero").getAttribute("aria-pressed") === "true" && allumes() === jour(n) + " equilibre" && zone.querySelectorAll(".jour-hero .idees-figures a").length > 0;
+    });
+    [afficher, toast] = garde;
+    zone.remove();
+  }
+
+  // Le repère Équilibre / Force dans l'onglet Figures
+  const cartes = html => [...html.matchAll(/class="carte-fig [^"]*" href="#\/figure\/([^"]+)"/g)].map(m => m[1]);
+  essai("le tri Équilibre / Force montre seulement les bonnes figures, et toutes", () => {
+    remettre(); filtreFigures = "tout";
+    const [e, f] = ["equilibre", "force"].map(t => { filtreType = t; return cartes(pageFigures().html); });
+    filtreType = null;
+    return e.length === 10 && f.length === 38 && e.includes("poirier") && f.includes("front-lever") && !e.some(id => f.includes(id)) && cartes(pageFigures().html).length === 48;
+  });
+  essai("les deux tris marchent ensemble (moyen + équilibre)", () => {
+    filtreFigures = "moyen"; filtreType = "equilibre";
+    const l = cartes(pageFigures().html); filtreFigures = "tout"; filtreType = null;
+    return l.sort().join() === "equilibre-avant-bras,marche-mains,poirier";
+  });
+  essai("chaque figure affiche son type, sur sa carte et sur sa page", () => {
+    remettre(); const liste = pageFigures().html;
+    return liste.split('class="type-fig type-equilibre"').length === 11 && liste.split('class="type-fig type-force"').length === 39
+      && /type-fig type-equilibre/.test(pageFigure("poirier").html) && /type-fig type-force/.test(pageFigure("l-sit").html);
+  });
+  essai("un jour sans séance avec des figures n'affiche plus « Repos »", () => {
+    remettre(); const jour = jourDuJour(), seances = PROGRAMME.planning[jour], hero = () => pagePlanning().html.split("</section>")[0];
+    PROGRAMME.planning[jour] = [];
+    const avant = /Repos 😴/.test(hero()); choisirFigures(aujourdhuiISO(), "force"); const apres = /Repos 😴/.test(hero());
+    PROGRAMME.planning[jour] = seances;
+    return avant && !apres;
+  });
+  donnees = donneesVides();
+}
+
 /* ---------- Résumé ---------- */
 const nbOk = verifs.filter(v => v.ok).length;
 document.getElementById("resultats").innerHTML =
