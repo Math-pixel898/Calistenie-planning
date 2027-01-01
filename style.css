@@ -457,6 +457,13 @@ body.avec-minuteur .toast { bottom: calc(250px + env(safe-area-inset-bottom)); }
 .legende-muscles .pastille-couleur { flex: 0 0 12px; height: 12px; border-radius: 4px; transform: translateY(1px); }
 .legende-muscles .principal { background: var(--accent); }
 .legende-muscles .secondaire { background: color-mix(in srgb, var(--accent) 42%, var(--carte-2)); }
+/* Figures : la liste « muscle + comment le contracter », avec la couleur du schéma */
+.contracter { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 10px; }
+.contracter li { position: relative; padding-left: 22px; line-height: 1.4; }
+.contracter li::before { content: ""; position: absolute; left: 0; top: 0.28em; width: 12px; height: 12px; border-radius: 4px; background: var(--accent); }
+.contracter li.secondaire::before { background: color-mix(in srgb, var(--accent) 42%, var(--carte-2)); }
+.contracter strong { display: block; }
+.schema-muscles h4 { margin: 12px 0 6px; }
 
 /* ---------- Démonstration animée ---------- */
 .scene { background: var(--carte-2); border-radius: 16px; padding: 6px; margin: 6px 0 8px; }

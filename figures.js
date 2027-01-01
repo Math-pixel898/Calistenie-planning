@@ -294,11 +294,53 @@ function apercuEtape(etape) {
       <p class="doux petit-texte">${esc(spec.legende || "")} Dessin simplifié.</p>` : ""}`;
 }
 
-// Le détail : comment faire, astuces, erreurs à éviter, vidéos
-function detailsEtape(etape) {
+/* ----- Les muscles à contracter (les consignes sont dans figures-muscles.js) ----- */
+
+// Une consigne ou une figure oubliée dans le fichier : on l'ignore, la page marche quand même
+const musclesDe = idFig => MUSCLES_DES_FIGURES[idFig] || { surtout: [], aussi: [], sources: [] };
+const consignes = cles => cles.map(cle => CONTRACTIONS[cle]).filter(Boolean);
+
+// Ceux de l'étape si elle est différente, sinon ceux de la figure finie
+function contractions(idFig, idEtape) {
+  const m = musclesDe(idFig);
+  return consignes(m.etapes?.[idEtape] || [...m.surtout, ...m.aussi]);
+}
+
+// Les zones à colorer sur le corps : les mêmes que dans la liste
+function musclesDuSchema(idFig) {
+  const m = musclesDe(idFig);
+  const zones = cles => [...new Set(consignes(cles).flatMap(c => c.zones))];
+  const principaux = zones(m.surtout);
+  return { principaux, secondaires: zones(m.aussi).filter(z => !principaux.includes(z)) };
+}
+
+// La liste « muscle + comment le contracter » (couleur : principal ou secondaire, comme le schéma)
+const listeMuscles = (liste, couleur) => `<ul class="contracter">${liste.map(c =>
+  `<li class="${couleur}"><strong>${esc(c.nom)}</strong> <span>${esc(c.comment)}</span></li>`).join("")}</ul>`;
+
+// Sur la page d'une figure : le corps en couleur, puis comment contracter chaque muscle
+function carteContracter(idFig) {
+  const m = musclesDe(idFig);
+  const { principaux, secondaires } = musclesDuSchema(idFig);
+  if (!principaux.length) return "";
+  return `<div class="carte schema-muscles">
+      <h3>💪 Muscles à contracter</h3>
+      ${silhouette(principaux, secondaires)}
+      <h4>Surtout</h4>${listeMuscles(consignes(m.surtout), "principal")}
+      <h4>Aident aussi</h4>${listeMuscles(consignes(m.aussi), "secondaire")}
+      <p class="doux">Entraîne-toi d'abord sans la figure : debout ou allongé, serre chaque muscle 3 secondes, un par un. Quand tu sais le sentir, tu sauras le serrer au bon moment.</p>
+      ${m.avis ? `<p class="doux">🤔 ${esc(m.avis)}</p>` : ""}
+      <p class="doux">C'est pour la figure finie, sur un schéma simplifié. Chaque étape a sa propre liste.</p>
+    </div>`;
+}
+
+// Le détail : comment faire, muscles, astuces, erreurs à éviter, vidéos
+function detailsEtape(idFig, etape) {
   const lien = `https://www.youtube.com/results?search_query=${encodeURIComponent(etape.recherche)}`;
   const liste = (balise, classe, lignes) => `<${balise} class="${classe}">${lignes.map(l => `<li>${esc(l)}</li>`).join("")}</${balise}>`;
   return `<h4>Comment faire</h4>${liste("ol", "figure-liste", etape.comment)}
+    <h4>💪 Muscles à contracter</h4>${listeMuscles(contractions(idFig, etape.id), "principal")}
+    <p class="doux petit-texte">Le plus important est en premier. Serre-les dès le départ, sans rester en apnée.</p>
     <h4>💡 Astuces</h4>${liste("ul", "figure-liste", etape.astuces)}
     <h4>⚠️ À éviter</h4>${liste("ul", "figure-liste", etape.erreurs)}
     <a class="bouton secondaire petit lien-video" href="${lien}" target="_blank" rel="noopener noreferrer">▶ Voir des vidéos sur YouTube</a>
@@ -362,6 +404,7 @@ function pageFigure(idFig) {
           <span class="fleche doux">›</span>
         </a>`;
     }).join("")}</div>
+    ${carteContracter(idFig)}
     ${carteEchauffement({ echauffement: fig.echauffement })}
     <details class="carte securite" ${neuf ? "open" : ""}><summary>🛟 Avant de commencer (sécurité)</summary>
       <ul class="figure-liste">${fig.securite.map(s => `<li>${esc(s)}</li>`).join("")}</ul>
@@ -372,6 +415,9 @@ function pageFigure(idFig) {
       <p>${esc(fig.frequence || FREQUENCE_FIGURES[fig.type])}</p>
       <p>${esc(FIABILITE_FIGURES[fig.fiabilite])}</p>
       <ul class="figure-liste">${fig.sources.map(cle => SOURCES_FIGURES[cle]).map(([nom, url]) =>
+        `<li><a href="${url}" target="_blank" rel="noopener noreferrer">${esc(nom)}</a></li>`).join("")}</ul>
+      <p>Pour les muscles à contracter, ce sont des conseils de coachs et de guides. On a trouvé très peu d'études qui mesurent les muscles pendant ces figures.</p>
+      <ul class="figure-liste">${musclesDe(idFig).sources.map(cle => SOURCES_MUSCLES[cle]).map(([nom, url]) =>
         `<li><a href="${url}" target="_blank" rel="noopener noreferrer">${esc(nom)}</a></li>`).join("")}</ul>
       ${fig.autreNom ? `<p class="doux">Autre nom, utile pour chercher des vidéos : ${esc(fig.autreNom)}.</p>` : ""}
     </details>`;
@@ -437,7 +483,7 @@ function pageEtape(idFig, idEtape) {
           <button class="lien" id="fig-retirer">Retirer la validation</button>
         </div>`
         : `<button class="lien" id="fig-valider">Je sais déjà le faire : valider cette étape</button>`}
-      ${detailsEtape(etape)}
+      ${detailsEtape(idFig, etape)}
       ${passes.length ? `<h4>Derniers essais</h4>${passes.map(e =>
         `<div class="ligne-histo">${etapeReussie(etape, e.valeurs) ? "✅ " : ""}${dateCourte(e.date + "T12:00")} — ${texteValeurs(etape, e.valeurs)}</div>`).join("")}` : ""}
     </div>`;

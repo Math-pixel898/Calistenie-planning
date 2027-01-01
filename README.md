@@ -23,6 +23,7 @@ Ouvre Réglages → « Vérifier l'app », ou `tests.html` (ex. https://math-pix
 | `app.js` | le fonctionnement de l'app (commenté) |
 | `illustrations.js` | les petites animations des exercices et les recherches YouTube |
 | `figures-programme.js` | **les figures** (48, classées facile / moyen / dur / très dur), leurs étapes, conseils et sources |
+| `figures-muscles.js` | **les muscles à contracter** pour chaque figure et chaque étape, et comment les contracter |
 | `figures-dessins.js` | les dessins animés des figures |
 | `figures.js` | le fonctionnement de l'onglet Figures (tri, étapes, chrono) |
 | `semaine-figures.js` | la case Figures de chaque jour (équilibre ou force, repos, avertissements) |

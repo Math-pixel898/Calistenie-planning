@@ -1682,24 +1682,30 @@ const SILHOUETTE = {
   ]
 };
 
-function carteMuscles(exo) {
-  if (!exo.muscles) return "";
-  const { principaux = [], secondaires = [] } = exo.muscles;
+const nomsDesMuscles = liste => liste.map(m => PROGRAMME.nomsMuscles?.[m] || m).join(", ");
+
+// Le corps de face et de dos : couleur forte = principaux, couleur claire = secondaires
+function silhouette(principaux, secondaires) {
   const classe = zone => zone === "neutre" ? "neutre"
     : principaux.includes(zone) ? "muscle principal"
     : secondaires.includes(zone) ? "muscle secondaire" : "muscle";
   const vue = (nom, x, titre) => `<g transform="translate(${x} 0)">
       ${SILHOUETTE[nom].map(([zone, forme]) => `<g class="${classe(zone)}">${forme}</g>`).join("")}
       <text class="vue" x="60" y="260" text-anchor="middle">${titre}</text></g>`;
-  const noms = liste => liste.map(m => PROGRAMME.nomsMuscles?.[m] || m).join(", ");
+  return `<svg viewBox="0 0 250 266" role="img" aria-label="Muscles travaillés : ${esc(nomsDesMuscles(principaux))}">
+        ${vue("devant", 0, "Devant")}${vue("derriere", 130, "Derrière")}
+      </svg>`;
+}
+
+function carteMuscles(exo) {
+  if (!exo.muscles) return "";
+  const { principaux = [], secondaires = [] } = exo.muscles;
   return `<div class="carte schema-muscles">
       <h3>Muscles travaillés</h3>
-      <svg viewBox="0 0 250 266" role="img" aria-label="Muscles travaillés : ${esc(noms(principaux))}">
-        ${vue("devant", 0, "Devant")}${vue("derriere", 130, "Derrière")}
-      </svg>
+      ${silhouette(principaux, secondaires)}
       <div class="legende-muscles">
-        ${principaux.length ? `<div><span class="pastille-couleur principal"></span><span><strong>Travaille surtout :</strong> ${esc(noms(principaux))}</span></div>` : ""}
-        ${secondaires.length ? `<div><span class="pastille-couleur secondaire"></span><span><strong>Aide aussi :</strong> ${esc(noms(secondaires))}</span></div>` : ""}
+        ${principaux.length ? `<div><span class="pastille-couleur principal"></span><span><strong>Travaille surtout :</strong> ${esc(nomsDesMuscles(principaux))}</span></div>` : ""}
+        ${secondaires.length ? `<div><span class="pastille-couleur secondaire"></span><span><strong>Aide aussi :</strong> ${esc(nomsDesMuscles(secondaires))}</span></div>` : ""}
       </div>
       <p class="doux">Schéma simplifié, pour te repérer.</p>
     </div>`;

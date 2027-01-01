@@ -516,6 +516,97 @@ const baisse = l => l.a.sens === "baisser";
   donnees = donneesVides();
 }
 
+/* ---------- 10. Les muscles à contracter dans les figures (et comment) ---------- */
+{
+  const figures = Object.entries(PROGRAMME.figures);
+  const etapes = figures.flatMap(([id, f]) => f.etapes.slice(1).map(e => [id, e]));
+  // Le texte de la page, comme tu le lis (sans les balises)
+  const lu = html => { const d = document.createElement("div"); d.innerHTML = html; return d; };
+  const propre = t => t.replace(/\s+/g, " ").trim();
+  const zones = liste => liste.flatMap(c => c.zones);
+  // Le 1er qui ne va pas est écrit dans le vérificateur, pour le retrouver tout de suite
+  const aucun = (texte, mauvais) => verifier(mauvais.length === 0, "10 — " + texte + (mauvais.length ? ` — à revoir : ${mauvais.slice(0, 4).join(", ")}` : ""));
+  const essai = (texte, test) => { let ok = false; try { ok = test(); } catch (e) { texte += ` (erreur : ${e.message})`; } verifier(ok, "10 — " + texte); };
+  const quiRatent = (liste, bon) => liste.filter(x => { try { return !bon(...x); } catch (e) { return true; } });
+  const nomEtape = ([id, e]) => `${id}/${e.id}`;
+
+  donnees = donneesVides();
+  const avant = JSON.stringify(donnees);
+
+  aucun("les 48 figures disent quels muscles contracter (de 3 à 5)",
+    figures.length === 48 ? quiRatent(figures, id => { const n = contractions(id).length; return n >= 3 && n <= 5; }).map(x => x[0]) : ["il n'y a pas 48 figures"]);
+  aucun("chaque étape dit quels muscles contracter (de 2 à 5)",
+    quiRatent(etapes, (id, e) => { const n = contractions(id, e.id).length; return n >= 2 && n <= 5; }).map(nomEtape));
+  aucun("chaque muscle dit COMMENT le contracter, avec une vraie phrase",
+    quiRatent([...etapes, ...figures.map(([id]) => [id, {}])], (id, e) => contractions(id, e.id).every(c => c.nom && c.comment.length >= 40 && c.comment.length <= 170 && /^[A-ZÀÉÊ].*\.$/.test(c.comment))).map(nomEtape));
+  aucun("les muscles existent tous dans le schéma du corps",
+    quiRatent(Object.entries(CONTRACTIONS), (id, c) => c.zones.every(z => PROGRAMME.nomsMuscles[z] && [...SILHOUETTE.devant, ...SILHOUETTE.derriere].some(([nom]) => nom === z))).map(x => x[0]));
+  aucun("le même muscle n'est pas écrit deux fois dans une liste",
+    quiRatent([...etapes, ...figures.map(([id]) => [id, {}])], (id, e) => { const n = contractions(id, e.id).map(c => c.nom); return new Set(n).size === n.length; }).map(nomEtape));
+  aucun("aucune consigne oubliée ou mal écrite dans le fichier", (() => {
+    const utilises = new Set(Object.values(MUSCLES_DES_FIGURES).flatMap(m => [...m.surtout, ...m.aussi, ...Object.values(m.etapes || {}).flat()]));
+    return [...Object.keys(CONTRACTIONS).filter(c => !utilises.has(c)), ...[...utilises].filter(c => !CONTRACTIONS[c]),
+      ...Object.entries(MUSCLES_DES_FIGURES).flatMap(([id, m]) => Object.keys(m.etapes || {}).filter(e => !PROGRAMME.figures[id]?.etapes.some(x => x.id === e)).map(e => id + "/" + e))];
+  })());
+
+  // Les muscles colorés vont avec le groupe déjà choisi pour la semaine (pousser, tirer, jambes, abdos)
+  const DU_GROUPE = { pousser: ["epaules", "pectoraux", "triceps"], tirer: ["dorsaux", "biceps"], jambes: ["quadriceps", "fessiers"], abdos: ["abdos", "obliques"] };
+  aucun("les muscles principaux vont avec le type de la figure (tirer = dos ou biceps…)",
+    quiRatent(figures.filter(([, f]) => f.muscles), (id, f) => f.muscles.every(g => musclesDuSchema(id).principaux.some(z => DU_GROUPE[g].includes(z)))).map(x => x[0]));
+  aucun("le schéma colore exactement les muscles de la liste",
+    quiRatent(figures, id => { const s = musclesDuSchema(id), tous = new Set(zones(contractions(id)));
+      return s.principaux.length > 0 && !s.principaux.some(z => s.secondaires.includes(z)) && [...tous].sort().join() === [...s.principaux, ...s.secondaires].sort().join(); }).map(x => x[0]));
+
+  // Les muscles ne contredisent jamais le texte de l'étape
+  const texteEtape = e => [e.resume, ...e.comment, ...e.astuces].join(" ");
+  aucun("si l'étape dit « serre les fesses », les fessiers sont dans la liste",
+    quiRatent(etapes.filter(([, e]) => /serre (bien |fort )?(le ventre et )?les fesses/i.test(texteEtape(e))), (id, e) => zones(contractions(id, e.id)).includes("fessiers")).map(nomEtape));
+  aucun("si l'étape dit « serre le ventre », les abdos sont dans la liste",
+    quiRatent(etapes.filter(([, e]) => /(serre|rentre) (les fesses et )?le ventre/i.test(texteEtape(e))), (id, e) => zones(contractions(id, e.id)).some(z => z === "abdos" || z === "obliques")).map(nomEtape));
+  aucun("épaules vers les oreilles ou loin des oreilles : jamais les deux à la fois",
+    quiRatent(etapes, (id, e) => { const t = contractions(id, e.id).map(c => c.comment).join(" ") + texteEtape(e);
+      return !(/vers (les|l')\s?oreilles?/.test(t) && /loin (des|de l')\s?oreilles?|épaules basses|épaules vers le bas/i.test(t)); }).map(nomEtape));
+  aucun("jambes écartées : on ne demande pas de serrer les jambes",
+    quiRatent(etapes.filter(([, e]) => /cart[ée]/.test(e.id + e.nom)), (id, e) => !contractions(id, e.id).some(c => /jambes l'une contre l'autre/.test(c.comment))).map(nomEtape));
+  aucun("genoux pliés : on ne demande pas de bloquer les genoux",
+    quiRatent(etapes.filter(([, e]) => /^groupe/.test(e.id) || /genoux pliés|^groupé/i.test(e.nom)), (id, e) => !contractions(id, e.id).some(c => /bloquer les genoux/.test(c.comment))).map(nomEtape));
+
+  aucun("une consigne ne parle pas de barre, d'anneaux ou de banc si la figure n'en a pas",
+    quiRatent(etapes, (id, e) => { const t = contractions(id, e.id).map(c => c.comment).join(" "), m = PROGRAMME.figures[id].materiel + " " + texteEtape(e);
+      return [[/la barre/, /barre/i], [/anneau/, /anneau/i], [/le banc/, /banc/i]].every(([mot, objet]) => !mot.test(t) || objet.test(m)); }).map(nomEtape));
+
+  // Réponses écrites à la main, pour les figures les plus connues
+  const premiers = (id, e) => contractions(id, e).slice(0, 2).flatMap(c => c.zones);
+  essai("poirier : épaules qui poussent, ventre, fesses, cuisses, doigts", () => {
+    const z = zones(contractions("poirier", "tenir")), t = contractions("poirier", "tenir").map(c => c.comment).join(" ");
+    return ["epaules", "abdos", "fessiers", "quadriceps", "mains"].every(m => z.includes(m)) && /vers les oreilles/.test(t);
+  });
+  essai("poirier, fesses en l'air (ton étape) : pas de « serre les fesses », les hanches sont pliées", () => !zones(contractions("poirier", "pike")).includes("fessiers") && premiers("poirier", "pike").includes("epaules"));
+  essai("premiers équilibres : les doigts passent en premier", () => contractions("poirier", "equilibre")[0].zones.includes("mains"));
+  essai("L-sit : épaules vers le bas, loin des oreilles (le contraire du poirier)", () => /loin des oreilles/.test(contractions("l-sit", "tenir")[0].comment));
+  essai("front lever : grand dorsal d'abord, bras tendus", () => contractions("front-lever", "complet")[0].zones.join() === "dorsaux" && /^Bras tendus/.test(contractions("front-lever", "complet")[0].comment));
+  essai("back lever : pectoraux, avant des épaules et biceps d'abord", () => ["pectoraux", "epaules", "biceps"].every(z => musclesDuSchema("back-lever").principaux.includes(z)));
+  essai("planche : épaules et omoplates d'abord, coudes bloqués", () => premiers("planche", "complet").every(z => z === "epaules") && zones(contractions("planche", "complet")).includes("triceps"));
+  essai("drapeau : un bras pousse, l'autre tire, et les obliques tiennent", () => ["epaules", "triceps", "dorsaux", "obliques"].every(z => musclesDuSchema("drapeau").principaux.includes(z)));
+  essai("pistol squat : cuisse et fesse d'abord, pied qui agrippe", () => musclesDuSchema("pistol-squat").principaux.sort().join() === "fessiers,quadriceps" && zones(contractions("pistol-squat", "complet")).includes("mollets"));
+  essai("pont : les fesses poussent, sans écraser le bas du dos", () => /pas dans le bas du dos/.test(contractions("pont", "complet").find(c => c.zones.includes("fessiers")).comment));
+
+  // Ce qui est vraiment affiché à l'écran
+  const lignes = zone => [...zone.querySelectorAll(".contracter li")].map(l => propre(l.textContent));
+  const attendu = liste => liste.map(c => propre(`${c.nom} ${c.comment}`));
+  aucun("la page de chaque figure montre le schéma et la bonne liste",
+    quiRatent(figures, id => { const p = lu(pageFigure(id).html); return p.querySelectorAll(".schema-muscles svg").length === 1 && p.querySelectorAll(".schema-muscles .muscle.principal").length > 0 && lignes(p).join("|") === attendu(contractions(id)).join("|"); }).map(x => x[0]));
+  aucun("la page de chaque étape montre ses muscles à elle, dans l'ordre",
+    quiRatent(etapes, (id, e) => { const p = lu(pageEtape(id, e.id).html); return /Muscles à contracter/.test(p.textContent) && p.querySelectorAll(".contracter").length === 1 && lignes(p).join("|") === attendu(contractions(id, e.id)).join("|"); }).map(nomEtape));
+  essai("les exercices normaux gardent leur schéma « Muscles travaillés »", () => /Muscles travaillés/.test(carteMuscles({ muscles: { principaux: ["abdos"], secondaires: [] } })));
+  aucun("quand les coachs ne sont pas d'accord, ou quand rien n'est écrit, la page le dit",
+    quiRatent(["front-lever", "back-lever", "pont", "poirier", "chandelle", "kip-up", "victorian", "maltese", "hefesto"].map(id => [id]), id => MUSCLES_DES_FIGURES[id].avis.length > 40 && propre(lu(pageFigure(id).html).textContent).includes(propre(MUSCLES_DES_FIGURES[id].avis))).map(x => x[0]));
+  aucun("chaque figure dit d'où viennent les consignes (vrais liens)",
+    quiRatent(figures, id => MUSCLES_DES_FIGURES[id].sources.length > 0 && MUSCLES_DES_FIGURES[id].sources.every(s => SOURCES_MUSCLES[s][0] && /^https:\/\//.test(SOURCES_MUSCLES[s][1]) && lu(pageFigure(id).html).querySelector(`a[href="${SOURCES_MUSCLES[s][1]}"]`))).map(x => x[0]));
+  verifier(JSON.stringify(donnees) === avant, "10 — regarder les muscles de toutes les figures ne change RIEN à ta progression");
+  donnees = donneesVides();
+}
+
 /* ---------- Résumé ---------- */
 const nbOk = verifs.filter(v => v.ok).length;
 document.getElementById("resultats").innerHTML =
