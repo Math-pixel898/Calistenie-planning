@@ -21,6 +21,9 @@ Ouvre `tests.html` (ex. https://math-pixel898.github.io/Calistenie-planning/test
 | `programme.js` | **tes exercices, séances, planning et règles** — le seul fichier à modifier |
 | `app.js` | le fonctionnement de l'app (commenté) |
 | `illustrations.js` | les petites animations des exercices et les recherches YouTube |
+| `figures-programme.js` | **les figures** (48, classées facile / moyen / dur / très dur), leurs étapes, conseils et sources |
+| `figures-dessins.js` | les dessins animés des figures |
+| `figures.js` | le fonctionnement de l'onglet Figures (tri, étapes, chrono) |
 | `tests.html`, `tests.js` | la page de tests des règles d'adaptation |
 | `index.html`, `style.css` | la page et son apparence (mode sombre automatique) |
 | `manifest.json`, `sw.js`, `icones/` | installation sur l'écran d'accueil et mode hors connexion |

@@ -18,6 +18,7 @@
   --vert: #15803d;   --vert-doux: #e8f6ed;
   --orange: #c2570c; --orange-doux: #fdf0e4;
   --rouge: #c81e1e;  --rouge-doux: #fdeaea;
+  --cyan: #0e7490;   --cyan-doux: #e2f4f8;
   --surligne: var(--accent-doux);
   --ombre: 0 1px 2px rgba(20, 22, 27, 0.04), 0 6px 20px rgba(20, 22, 27, 0.06);
   --ombre-forte: 0 10px 40px rgba(20, 22, 27, 0.18);
@@ -41,6 +42,7 @@
     --vert: #4ade80;   --vert-doux: rgba(74, 222, 128, 0.12);
     --orange: #fb9a4b; --orange-doux: rgba(251, 154, 75, 0.13);
     --rouge: #f87171;  --rouge-doux: rgba(248, 113, 113, 0.13);
+    --cyan: #38bdf8;   --cyan-doux: rgba(56, 189, 248, 0.13);
     --ombre: none;
     --ombre-forte: 0 10px 40px rgba(0, 0, 0, 0.55);
     --verre: rgba(22, 24, 29, 0.78);
@@ -466,6 +468,7 @@ body.avec-minuteur .toast { bottom: calc(250px + env(safe-area-inset-bottom)); }
 .illustration .decor { fill: none; stroke: var(--texte-doux); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.8; }
 .illustration .decor.epais { stroke-width: 4; }
 .illustration .decor-plein { fill: var(--texte-doux); }
+.illustration .decor.lointain { opacity: 0.35; stroke-width: 2; }
 .illustration .objet { fill: var(--accent); }
 .illustration .anse { stroke: var(--accent); stroke-width: 2; }
 .illustration .serviette { stroke: var(--accent); stroke-width: 3.5; stroke-linecap: round; }
@@ -618,14 +621,10 @@ details.rappels > summary h3 { font-size: 0.95rem; }
 .progres span { flex: 1; height: 7px; border-radius: 99px; background: var(--bord); }
 .progres .acquis { background: var(--vert); }
 .progres .courant { background: var(--accent); }
-.carte-figure { display: block; color: inherit; text-decoration: none; }
-.figure-tete { display: flex; align-items: center; gap: 12px; }
-.figure-tete > span:nth-child(2) { flex: 1; }
-.figure-emoji { font-size: 2rem; }
 .figure-objectif { margin: 0 0 4px; }
 .figure-liste { margin: 4px 0; padding-left: 20px; }
 .figure-liste li { margin-bottom: 6px; }
-.figure-dessin { max-width: 260px; }
+.figure-dessin { max-width: 320px; }
 .essais { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; margin: 10px 0; }
 .essais label { font-size: 0.82rem; }
 .essais input { width: 100%; }
@@ -635,7 +634,7 @@ details.rappels > summary h3 { font-size: 0.95rem; }
 .titre-etape { margin: 0 0 6px; }
 h4 { margin: 16px 0 4px; }
 .liste-etapes { padding: 4px 14px; }
-.ligne-etape { display: flex; align-items: center; gap: 12px; padding: 9px 0; color: inherit; text-decoration: none; }
+.ligne-etape { display: flex; align-items: center; gap: 12px; padding: 7px 0; color: inherit; text-decoration: none; }
 .ligne-etape + .ligne-etape { border-top: 1px solid var(--bord); }
 .ligne-etape .num {
   flex: none; width: 32px; height: 32px; border-radius: 50%;
@@ -649,3 +648,105 @@ h4 { margin: 16px 0 4px; }
 .ligne-etape.suivante .num { background: var(--accent); color: var(--accent-texte); }
 .ligne-etape.validee .num { background: var(--vert); color: var(--carte); }
 .ligne-etape.validee .infos .doux { color: var(--vert); font-weight: 700; }
+
+/* ---------- Figures : la couleur de chaque niveau ---------- */
+.niv-facile { --niv: var(--vert); --niv-doux: var(--vert-doux); }
+.niv-moyen { --niv: var(--cyan); --niv-doux: var(--cyan-doux); }
+.niv-dur { --niv: var(--orange); --niv-doux: var(--orange-doux); }
+.niv-tres-dur { --niv: var(--rouge); --niv-doux: var(--rouge-doux); }
+
+/* Les 4 petites barres du niveau */
+.jauge { display: inline-flex; align-items: flex-end; gap: 2px; height: 13px; vertical-align: -1px; }
+.jauge i { width: 4px; border-radius: 2px; background: currentColor; opacity: 0.22; }
+.jauge i:nth-child(1) { height: 5px; }
+.jauge i:nth-child(2) { height: 8px; }
+.jauge i:nth-child(3) { height: 10px; }
+.jauge i:nth-child(4) { height: 13px; }
+.jauge .plein { opacity: 1; }
+
+/* Le tri par difficulté : reste visible en haut quand on défile */
+.filtre {
+  position: sticky; z-index: 4; top: calc(58px + env(safe-area-inset-top));
+  display: grid; grid-template-columns: 0.8fr 1fr 1fr 0.8fr 1.15fr; gap: 6px;
+  margin: -18px -16px 14px; padding: 8px 16px 10px;
+  background: var(--fond-verre);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  backdrop-filter: saturate(180%) blur(18px);
+}
+.filtre button {
+  --niv: var(--accent);
+  min-height: 42px; padding: 0 2px; border: 1.5px solid var(--bord); border-radius: 13px;
+  background: var(--carte); color: var(--niv);
+  font: inherit; font-size: 0.86rem; font-weight: 700; white-space: nowrap; cursor: pointer;
+}
+.filtre .niv-facile { --niv: var(--vert); }
+.filtre .niv-moyen { --niv: var(--cyan); }
+.filtre .niv-dur { --niv: var(--orange); }
+.filtre .niv-tres-dur { --niv: var(--rouge); }
+.filtre [aria-pressed="true"] { background: var(--niv); border-color: var(--niv); color: var(--accent-texte); }
+
+.niveau-titre {
+  display: flex; align-items: baseline; gap: 8px;
+  margin: 24px 2px 10px; font-size: 1.15rem; font-weight: 800; color: var(--niv);
+}
+.niveau-titre .doux { font-size: 0.82rem; font-weight: 500; letter-spacing: 0; }
+
+/* Les cartes : un grand dessin, le nom, le matériel */
+.grille-figures { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.carte-fig {
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--carte); border: 1px solid var(--bord); border-radius: 18px; box-shadow: var(--ombre);
+  color: inherit; text-decoration: none; transition: transform 0.12s ease;
+}
+.carte-fig:active { transform: scale(0.975); }
+.fig-image { position: relative; display: block; background: var(--niv-doux); }
+.fig-image .sol, .fig-image .decor, .mini .decor { stroke: var(--niv); }
+.fig-image .sol { opacity: 0.35; }
+.fig-image .decor { opacity: 0.7; }
+.fig-image .decor.lointain { opacity: 0.3; }
+.fig-image .decor-plein { fill: var(--niv); opacity: 0.7; }
+.carte-fig .fig-image { padding: 8px 6px 4px; }
+.fig-texte { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px 12px; line-height: 1.25; }
+.fig-texte strong { font-size: 0.95rem; }
+.fig-texte .doux { font-size: 0.78rem; }
+.carte-fig .progres { margin: auto 12px 12px; }
+.carte-fig .progres span, .fig-en-cours .progres span { height: 5px; }
+.fig-reussie {
+  position: absolute; top: 8px; left: 8px; padding: 2px 8px; border-radius: 99px;
+  background: var(--vert); color: var(--carte); font-size: 0.72rem; font-weight: 700;
+}
+
+.figures-note { margin: 22px 8px 0; }
+
+/* Les figures en cours : une ligne avec la suite à faire */
+.fig-en-cours { display: flex; align-items: center; gap: 14px; padding: 10px 14px 10px 10px; }
+.fig-en-cours .fig-image { flex: none; width: 92px; border-radius: 13px; padding: 4px; }
+.fig-en-cours .infos { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.fig-en-cours .infos .doux { font-size: 0.82rem; }
+.fig-en-cours .infos strong { font-size: 1.05rem; }
+.fig-en-cours .progres { margin: 8px 0 0; }
+.fig-en-cours .fleche { font-size: 1.3rem; }
+
+/* La page d'une figure : le haut reste petit, pour voir toutes les étapes */
+.figure-hero { display: flex; align-items: stretch; padding: 0; overflow: hidden; }
+.figure-hero .fig-image { flex: none; width: 42%; display: grid; place-items: center; padding: 6px; }
+.figure-hero .figure-dessin { max-height: 112px; }
+.figure-infos { flex: 1; min-width: 0; align-self: center; padding: 10px 14px; }
+.figure-infos p { margin: 5px 0 0; font-size: 0.92rem; line-height: 1.35; }
+.figure-infos .doux { font-size: 0.8rem; }
+.pastille-niveau .jauge { margin-right: 3px; }
+.pastille-niveau {
+  display: inline-block; padding: 2px 10px; border-radius: 99px;
+  background: var(--niv-doux); color: var(--niv); font-size: 0.82rem; font-weight: 700;
+}
+.ligne-etape .mini { flex: none; width: 50px; margin: -4px 0; }
+
+/* « Est-ce que j'ai le niveau ? » */
+.conditions { margin: 12px 0 14px; }
+.condition { padding: 12px 14px; border-radius: 14px; background: var(--carte-2); }
+.condition + .condition { margin-top: 8px; }
+.condition label { margin: 0; display: flex; align-items: flex-start; gap: 12px; font-weight: 600; line-height: 1.35; cursor: pointer; }
+.condition input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--vert); }
+.condition span { padding-top: 1px; }
+.condition p { margin: 6px 0 0 36px; }
+.condition.ok { background: var(--vert-doux); }

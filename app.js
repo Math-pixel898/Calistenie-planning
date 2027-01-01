@@ -42,7 +42,7 @@ function donneesVides() {
     seancesSautees: {},         // { "lundi de la semaine": ["cle@jourPrevu"] } (séance ratée laissée tomber)
     echauffements: {},          // { "2026-11-14": "fait" | "passe" }
     etirementsFaits: {},        // { "2026-11-14": { pousser: "fait" | "passe" } }
-    figures: {},                // onglet Figures : { poirier: { journal, validees } } (voir figures.js)
+    figures: {},                // onglet Figures : { poirier: { journal, validees, niveau } } (voir figures.js)
     derniereSauvegarde: null,   // date du dernier export (fichier de sauvegarde)
     rappelSauvegardeMasque: null // jour où tu as appuyé sur « Plus tard »
   };
@@ -1725,6 +1725,23 @@ function plier(debut, cible, l1, l2, sens) {
   return { milieu: [debut[0] + ux * a - sens * uy * h, debut[1] + uy * a + sens * ux * h], bout: cible };
 }
 
+// Pose "ancrée" (figures) : un point du corps est fixe (main, coude, épaule, tête,
+// pied, genou ou hanche) et on en déduit la hanche, avec les angles des membres.
+// Ainsi la main ne glisse pas de la barre pendant l'animation.
+function hancheAncree({ ancre, tronc, tete, bras, jambes, tailles }) {
+  const [quoi, x, y] = ancre;
+  const recule = (p, angle, l) => versAngle(p, angle + 180, l);
+  const jambe = tailles?.jambes ?? 1;
+  let P = [x, y];
+  if (quoi === "hanche") return P;
+  if (quoi === "genou") return recule(P, jambes[0].a[0], MEMBRES.cuisse * jambe);
+  if (quoi === "pied") return recule(recule(P, jambes[0].a[1], MEMBRES.tibia * jambe), jambes[0].a[0], MEMBRES.cuisse * jambe);
+  if (quoi === "main") P = recule(recule(P, bras[0].a[1], MEMBRES.avantbras), bras[0].a[0], MEMBRES.bras);
+  if (quoi === "coude") P = recule(P, bras[0].a[0], MEMBRES.bras);
+  if (quoi === "tete") P = recule(P, tete, MEMBRES.cou);
+  return recule(P, tronc, MEMBRES.tronc * (tailles?.tronc ?? 1)); // ici P = l'épaule
+}
+
 // Met une pose sous une forme complète et régulière
 function normaliserPose(p) {
   const deux = m => {
@@ -1735,11 +1752,14 @@ function normaliserPose(p) {
   };
   // corps = [x cheville, y cheville, angle] : la hanche se déduit (corps tendu)
   const hanche = p.corps ? versAngle([p.corps[0], p.corps[1]], p.corps[2], MEMBRES.cuisse + MEMBRES.tibia) : p.hanche;
-  return {
+  const pose = {
     hanche, corps: p.corps || null, tronc: p.tronc, tete: p.tete ?? p.tronc, largeur: p.largeur || 0,
     bras: deux(p.bras), jambes: deux(p.jambes),
-    pied: p.pied === undefined ? null : (Array.isArray(p.pied) ? p.pied : [p.pied, p.pied])
+    pied: p.pied === undefined ? null : (Array.isArray(p.pied) ? p.pied : [p.pied, p.pied]),
+    ancre: p.ancre || null, tailles: p.tailles || null, dos: p.dos || 0
   };
+  if (pose.ancre) pose.hanche = hancheAncree(pose);
+  return pose;
 }
 
 // Position intermédiaire entre deux poses (f de 0 à 1)
@@ -1754,19 +1774,27 @@ function entrePoses(p, q, f) {
   const corps = p.corps && q.corps ? [0, 1, 2].map(i => melange(p.corps[i], q.corps[i], f)) : null;
   const hanche = corps ? versAngle([corps[0], corps[1]], corps[2], MEMBRES.cuisse + MEMBRES.tibia)
     : [melange(p.hanche[0], q.hanche[0], f), melange(p.hanche[1], q.hanche[1], f)];
-  return {
-    hanche, corps,
+  const taille = nom => melange(p.tailles?.[nom] ?? 1, q.tailles?.[nom] ?? 1, f);
+  const pose = {
+    hanche, corps, dos: melange(p.dos, q.dos, f),
+    ancre: p.ancre && q.ancre && p.ancre[0] === q.ancre[0]
+      ? [p.ancre[0], melange(p.ancre[1], q.ancre[1], f), melange(p.ancre[2], q.ancre[2], f)] : null,
+    tailles: p.tailles || q.tailles ? { tronc: taille("tronc"), jambes: taille("jambes") } : null,
     tronc: melange(p.tronc, q.tronc, f), tete: melange(p.tete, q.tete, f),
     largeur: melange(p.largeur, q.largeur, f),
     bras: [0, 1].map(i => membre(p.bras[i], q.bras[i])),
     jambes: [0, 1].map(i => membre(p.jambes[i], q.jambes[i])),
     pied: p.pied && q.pied ? [0, 1].map(i => melange(p.pied[i], q.pied[i], f)) : (p.pied || q.pied)
   };
+  if (pose.ancre) pose.hanche = hancheAncree(pose);
+  return pose;
 }
 
 // Calcule la position de chaque articulation
 function articulations(pose) {
-  const H = pose.hanche, E = versAngle(H, pose.tronc, MEMBRES.tronc);
+  // tailles : membres raccourcis quand ils viennent vers nous (ex. jambes écartées vues de côté)
+  const lTronc = MEMBRES.tronc * (pose.tailles?.tronc ?? 1), lJambe = pose.tailles?.jambes ?? 1;
+  const H = pose.hanche, E = versAngle(H, pose.tronc, lTronc);
   const px = -Math.sin(rad(pose.tronc)), py = Math.cos(rad(pose.tronc)); // perpendiculaire au tronc
   const w = pose.largeur;
   const epaules = [[E[0] - px * w, E[1] - py * w], [E[0] + px * w, E[1] + py * w]];
@@ -1778,7 +1806,7 @@ function articulations(pose) {
     return plier(depart, m.c, l1, l2, m.s ?? sensDefaut);
   };
   const bras = [0, 1].map(i => membre(epaules[i], pose.bras[i], MEMBRES.bras, MEMBRES.avantbras, 1));
-  const jambes = [0, 1].map(i => membre(hanches[i], pose.jambes[i], MEMBRES.cuisse, MEMBRES.tibia, -1));
+  const jambes = [0, 1].map(i => membre(hanches[i], pose.jambes[i], MEMBRES.cuisse * lJambe, MEMBRES.tibia * lJambe, -1));
   const orteils = pose.pied ? [0, 1].map(i => jambes[i] && versAngle(jambes[i].bout, pose.pied[i], MEMBRES.pied)) : [null, null];
   return { H, E, tete: versAngle(E, pose.tete, MEMBRES.cou), epaules, hanches, bras, jambes, orteils };
 }
@@ -1824,10 +1852,22 @@ function dessinBonhomme(spec, pose) {
   const pied = (i, classe) => j.orteils[i] && j.jambes[i] ? ligne([j.jambes[i].bout, j.orteils[i]], classe) : "";
   const loin = deFace ? "os" : "os loin";
   let svg = "";
+  // Anneaux qui suivent les mains (anneauxHaut = hauteur de l'accroche)
+  if (spec.anneauxHaut !== undefined) j.bras.forEach((m, i) => {
+    const [x, y] = m.bout;
+    svg += `<line class="decor lointain" x1="${i ? 122 : 78}" y1="${spec.anneauxHaut}" x2="${x.toFixed(1)}" y2="${(y - 5).toFixed(1)}"/><circle class="decor" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5"/>`;
+  });
   // Membres du côté éloigné (plus clairs, derrière)
   svg += membre(j.hanches[1], j.jambes[1], loin) + pied(1, loin) + membre(j.epaules[1], j.bras[1], loin);
   // Tronc (et épaules / bassin vus de face)
-  svg += ligne([j.H, j.E]);
+  if (pose.dos) { // dos arrondi (pont) : une courbe au lieu d'un trait droit
+    const a = rad(pose.tronc + 90), m = [(j.H[0] + j.E[0]) / 2 + Math.cos(a) * pose.dos * 2, (j.H[1] + j.E[1]) / 2 + Math.sin(a) * pose.dos * 2];
+    svg += `<path class="os" d="M${pt(j.H)} Q${pt(m)} ${pt(j.E)}"/>`;
+  } else svg += ligne([j.H, j.E]);
+  if (spec.nez) { // petit nez : montre de quel côté regarde le visage
+    const bout = versAngle(j.tete, pose.tete + 90, MEMBRES.tete);
+    svg += `<circle class="tete" cx="${bout[0].toFixed(1)}" cy="${bout[1].toFixed(1)}" r="2.8"/>`;
+  }
   if (deFace) svg += ligne([j.epaules[0], j.epaules[1]]) + ligne([j.hanches[0], j.hanches[1]]);
   svg += `<circle class="tete" cx="${j.tete[0].toFixed(1)}" cy="${j.tete[1].toFixed(1)}" r="${MEMBRES.tete}"/>`;
   // Membres du côté proche
@@ -1859,7 +1899,8 @@ function dessinBonhomme(spec, pose) {
 // Décor fixe (sol, mur, barre, chaise...)
 function dessinDecor(spec) {
   const sol = spec.sol === undefined ? 114 : spec.sol;
-  let svg = sol === null ? "" : `<line class="sol" x1="8" y1="${sol + 2}" x2="192" y2="${sol + 2}"/>`;
+  const [gauche, droite] = spec.largeurSol || [8, 192];
+  let svg = sol === null ? "" : `<line class="sol" x1="${gauche}" y1="${sol + 2}" x2="${droite}" y2="${sol + 2}"/>`;
   for (const a of spec.accessoires || []) {
     if (a.t === "mur") svg += `<line class="decor" x1="${a.x}" y1="14" x2="${a.x}" y2="${sol + 2}"/>`;
     if (a.t === "poteau") svg += `<line class="decor epais" x1="${a.x}" y1="${a.y}" x2="${a.x}" y2="${sol + 2}"/>`;
@@ -1869,6 +1910,12 @@ function dessinDecor(spec) {
       <line class="decor" x1="${a.x1 + 2}" y1="${a.y}" x2="${a.x1 + 2}" y2="${sol + 2}"/><line class="decor" x1="${a.x2 - 2}" y1="${a.y}" x2="${a.x2 - 2}" y2="${sol + 2}"/>`;
     if (a.t === "table" || a.t === "banc") svg += `<line class="decor epais" x1="${a.x1}" y1="${a.y}" x2="${a.x2}" y2="${a.y}"/>
       <line class="decor" x1="${a.x1 + 4}" y1="${a.y}" x2="${a.x1 + 4}" y2="${sol + 2}"/><line class="decor" x1="${a.x2 - 4}" y1="${a.y}" x2="${a.x2 - 4}" y2="${sol + 2}"/>`;
+    // Barre ou anneaux vus de côté (le poteau est derrière, donc plus clair)
+    if (a.t === "barreCote") svg += `<line class="decor lointain" x1="${a.x}" y1="${a.y}" x2="${a.x}" y2="${a.bas ?? sol + 2}"/><circle class="decor-plein" cx="${a.x}" cy="${a.y}" r="4"/>`;
+    if (a.t === "anneau") svg += `<line class="decor lointain" x1="${a.x}" y1="${a.haut}" x2="${a.x}" y2="${a.y - 5}"/><circle class="decor" cx="${a.x}" cy="${a.y}" r="5"/>`;
+    if (a.t === "mat") svg += `<line class="decor epais" x1="${a.x}" y1="${a.y1}" x2="${a.x}" y2="${a.y2}"/>`;
+    if (a.t === "cale") svg += `<rect class="decor-plein" x="${a.x1}" y="${a.y}" width="${a.x2 - a.x1}" height="${sol + 1 - a.y}" rx="2"/>`;
+    if (a.t === "elastique") svg += `<line class="serviette" x1="${a.x1}" y1="${a.y1}" x2="${a.x2}" y2="${a.y2}"/>`;
     if (a.t === "reperes") {
       svg += `<g class="reperes"><rect x="158" y="4" width="38" height="40" rx="8"/>
         <circle cx="177" cy="12" r="3"/><line x1="169" y1="19" x2="185" y2="19"/>
@@ -1877,6 +1924,36 @@ function dessinDecor(spec) {
     }
   }
   return svg;
+}
+
+// Cadrage automatique (figures) : la fenêtre qui contient tout le mouvement et le décor.
+// Avec "indice", on cadre une seule pose (pour les petites images de la liste).
+function cadreDessin(spec, indice = null) {
+  const xs = [], ys = [];
+  const point = (p, marge = 4) => { if (p) { xs.push(p[0] - marge, p[0] + marge); ys.push(p[1] - marge, p[1] + marge); } };
+  if (!spec._poses) spec._poses = spec.poses.map(normaliserPose);
+  spec._poses.forEach((p, i) => {
+    if (indice !== null && i !== indice) return;
+    const suivante = spec._poses[(i + 1) % spec._poses.length];
+    for (const pose of indice !== null ? [p] : [p, entrePoses(p, suivante, 0.33), entrePoses(p, suivante, 0.66)]) {
+      const j = articulations(pose);
+      [j.H, j.E, ...j.hanches, ...j.epaules, ...j.orteils].forEach(q => point(q));
+      [...j.bras, ...j.jambes].forEach(m => { point(m?.milieu); point(m?.bout); });
+      point(j.tete, MEMBRES.tete + 3);
+    }
+  });
+  const sol = spec.sol === undefined ? 114 : spec.sol;
+  if (sol !== null) ys.push(sol + 4);
+  for (const a of spec.accessoires || []) {
+    if (a.y !== undefined) ys.push(a.y - 6, a.y + 6);
+    [a.x, a.x1, a.x2].forEach(x => { if (x !== undefined) xs.push(x - 6, x + 6); });
+  }
+  const [x1, x2, y1, y2] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const largeur = Math.max(x2 - x1 + 10, indice === null ? 150 : 118, (y2 - y1 + 10) * 1.28);
+  const hauteur = Math.max(y2 - y1 + 10, largeur / (indice === null ? 1.7 : 1.28));
+  const bas = y2 + 5; // on garde le sol en bas de l'image
+  const haut = sol === null ? (y1 + y2) / 2 - hauteur / 2 : bas - hauteur;
+  return [(x1 + x2) / 2 - largeur / 2, haut, largeur, hauteur].map(n => Math.round(n * 10) / 10);
 }
 
 // La carte « Démonstration » d'une fiche
@@ -2543,7 +2620,7 @@ function afficher({ garderDefilement = false } = {}) {
 
   document.querySelectorAll(".nav-bas a").forEach(a => a.classList.toggle("actif", a.dataset.onglet === onglet));
   if (page.apres) page.apres();
-  if (!garderDefilement) window.scrollTo(0, 0);
+  if (!garderDefilement) window.scrollTo(0, page.defilement || 0);
   lancerIllustrations();
 }
 

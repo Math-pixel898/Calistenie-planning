@@ -229,16 +229,16 @@ const baisse = l => l.a.sens === "baisser";
   html += `</table></div></section>`;
 }
 
-/* ---------- 8. Figures (poirier) : à part, ne touche jamais aux exercices ---------- */
+/* ---------- 8. Figures : à part, ne touche jamais aux exercices ---------- */
 {
   donnees = donneesVides();
   const fig = PROGRAMME.figures.poirier;
   const etape = id => fig.etapes.find(e => e.id === id);
   const avant = JSON.stringify([donnees.journal, donnees.ajustements, donnees.remplacements]);
 
-  verifier(nbValidees("poirier") === 0 && prochaineEtape("poirier").id === "pike", "8 — poirier : au départ, rien de validé, on commence à l'étape 1");
+  verifier(nbValidees("poirier") === 0 && prochaineEtape("poirier").id === "niveau", "8 — poirier : au départ, rien de validé, on commence par « ai-je le niveau ? »");
   verifier(new Set(fig.etapes.map(e => e.id)).size === fig.etapes.length, "8 — chaque étape a un identifiant différent");
-  verifier(fig.etapes.every(e => e.comment.length && e.astuces.length && e.erreurs.length && e.objectif > 0), "8 — chaque étape a ses explications et un objectif");
+  verifier(fig.etapes.slice(1).every(e => e.comment.length && e.astuces.length && e.erreurs.length && e.objectif > 0), "8 — chaque étape a ses explications et un objectif");
   verifier(!etapeReussie(etape("monter"), [20, 20, null]), "8 — 2 tenues sur 3 : pas réussi");
   verifier(!etapeReussie(etape("monter"), [20, 20, 19]), "8 — 19 s au lieu de 20 : pas réussi");
   verifier(etapeReussie(etape("monter"), [20, 25, 20]), "8 — 3 tenues de 20 s : réussi");
@@ -250,9 +250,14 @@ const baisse = l => l.a.sens === "baisser";
   verifier(donnees.figures.poirier.journal.length === 1, "8 — une seule ligne par étape et par jour");
   verifier(recordEtape("poirier", "monter") === 22, "8 — record");
   verifier(etapeValidee("poirier", etape("monter")) && nbValidees("poirier") === 1, "8 — objectif atteint : étape validée");
-  verifier(prochaineEtape("poirier").id === "pike", "8 — la suite à faire reste la première étape pas validée");
+  verifier(prochaineEtape("poirier").id === "niveau", "8 — la suite à faire reste la première étape pas validée");
+  fig.etapes[0].conditions.forEach((c, i) => {
+    verifier(!etapeValidee("poirier", etape("niveau")), `8 — « ai-je le niveau ? » : pas validé avec ${i} case(s) sur ${fig.etapes[0].conditions.length}`);
+    cocherCondition("poirier", c.id, true);
+  });
+  verifier(etapeValidee("poirier", etape("niveau")) && prochaineEtape("poirier").id === "pike", "8 — toutes les cases cochées : étape 1 validée, on passe à la suite");
   validerEtape("poirier", "pike", true);
-  verifier(prochaineEtape("poirier").id === "face-mur", "8 — « Je sais déjà le faire » : validée, on passe à la 3");
+  verifier(prochaineEtape("poirier").id === "face-mur", "8 — « Je sais déjà le faire » : validée, on passe à la suivante");
   validerEtape("poirier", "monter", false);
   verifier(!etapeValidee("poirier", etape("monter")), "8 — « Retirer la validation » fonctionne");
   enregistrerFigure("poirier", "monter", [20, 21, 22]);
@@ -264,6 +269,49 @@ const baisse = l => l.a.sens === "baisser";
   verifier(essaisEtape("poirier", "tenir").length === 0 && !figureReussie("poirier"), "8 — des cases vides effacent l'essai et la validation");
   verifier(JSON.stringify([donnees.journal, donnees.ajustements, donnees.remplacements]) === avant,
     "8 — tes exercices et ta progression ne changent pas");
+
+  // Une case qui dépend d'une autre figure se coche toute seule quand elle est réussie
+  donnees = donneesVides();
+  const grenouille = PROGRAMME.figures.planche.etapes[0].conditions.find(c => c.figure === "grenouille");
+  verifier(!conditionCochee("planche", grenouille), "8 — la planche demande la grenouille : pas cochée au départ");
+  enregistrerFigure("grenouille", "tenir", [20]);
+  verifier(conditionCochee("planche", grenouille) && !donnees.figures.planche, "8 — grenouille réussie : case cochée toute seule");
+  cocherCondition("planche", "poignets", true); cocherCondition("planche", "poignets", false);
+  verifier(!donnees.figures.planche.niveau.poignets, "8 — une case se décoche");
+  verifier(figureCommencee("grenouille") && !figureCommencee("planche"), "8 — « en cours » seulement si quelque chose est fait");
+
+  // Toutes les figures : rien ne manque, et chaque page s'affiche
+  donnees = donneesVides();
+  const figures = Object.entries(PROGRAMME.figures);
+  verifier(figures.length >= 40, `8 — ${figures.length} figures`);
+  Object.keys(NIVEAUX_FIGURES).forEach(n => verifier(figures.some(([, f]) => f.niveau === n), `8 — il y a des figures « ${NIVEAUX_FIGURES[n].nom} »`));
+  const faux = (texte, test) => {
+    const ko = figures.filter(([id, f]) => !test(f, id)).map(([id]) => id);
+    verifier(ko.length === 0, `8 — ${texte}${ko.length ? " — à revoir : " + ko.join(", ") : ""}`);
+  };
+  faux("chaque figure a un niveau, un matériel, un but, une durée et de la sécurité", f => NIVEAUX_FIGURES[f.niveau] && f.materiel && f.but && f.duree && f.securite.length >= 3);
+  faux("chaque échauffement existe", f => PROGRAMME.echauffements[f.echauffement]?.mouvements.length > 0);
+  faux("chaque figure dit d'où elle vient", f => f.sources.length && f.sources.every(s => SOURCES_FIGURES[s]) && FIABILITE_FIGURES[f.fiabilite]);
+  faux("la 1re étape vérifie toujours le niveau", f => f.etapes[0].type === "niveau" && f.etapes[0].conditions.length >= 2 && f.etapes.slice(1).every(e => e.type !== "niveau"));
+  faux("chaque case dit quoi faire si on n'y arrive pas", f => f.etapes[0].conditions.every(c => c.texte && (c.figure ? PROGRAMME.figures[c.figure] : c.sinon)));
+  faux("une figure n'en demande jamais une plus dure qu'elle", f => {
+    const rang = n => Object.keys(NIVEAUX_FIGURES).indexOf(n);
+    return f.etapes[0].conditions.every(c => !c.figure || rang(PROGRAMME.figures[c.figure].niveau) <= rang(f.niveau));
+  });
+  faux("identifiants tous différents", f => new Set(f.etapes.map(e => e.id)).size === f.etapes.length && new Set(f.etapes[0].conditions.map(c => c.id)).size === f.etapes[0].conditions.length);
+  faux("chaque étape est complète", f => f.etapes.slice(1).every(e => e.nom && e.resume && e.comment.length && e.astuces.length && e.erreurs.length && e.recherche && e.objectif > 0 && e.series > 0 && (e.type === "temps" || e.mesure)));
+  faux("chaque dessin existe", f => ILLUSTRATIONS[dessinFigure(f)]?.poses && f.etapes.every(e => !e.illustration || ILLUSTRATIONS[e.illustration]?.poses));
+  faux("toutes les pages s'affichent (sans « undefined » ni « NaN »)", (f, id) =>
+    [pageFigure(id), ...f.etapes.map(e => pageEtape(id, e.id))].every(p => p.html.length > 200 && !/undefined|NaN|\[object/.test(p.html)));
+  // Aucune boucle du genre « A demande B qui demande A »
+  const boucle = (id, vus = []) => vus.includes(id) || PROGRAMME.figures[id].etapes[0].conditions.some(c => c.figure && boucle(c.figure, [...vus, id]));
+  faux("pas de boucle entre les figures", (f, id) => !boucle(id));
+  const combien = html => (html.match(/class="carte-fig /g) || []).length;
+  filtreFigures = "tout"; const tout = combien(pageFigures().html);
+  const parNiveau = Object.keys(NIVEAUX_FIGURES).map(n => { filtreFigures = n; return combien(pageFigures().html); });
+  filtreFigures = "tout";
+  verifier(tout === figures.length && parNiveau.reduce((a, b) => a + b, 0) === figures.length, `8 — le tri montre tout : ${parNiveau.join(" + ")} = ${tout}`);
+  verifier(JSON.stringify(donnees) === JSON.stringify(donneesVides()), "8 — regarder les figures n'écrit rien dans tes données");
   donnees = donneesVides();
 }
 

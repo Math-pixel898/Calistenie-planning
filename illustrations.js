@@ -574,13 +574,13 @@ const ILLUSTRATIONS = (() => {
     /* ===================== FIGURES : le poirier ===================== */
     // Le corps est tête en bas : image plus haute (150) et sol à 140.
     "fig-pike": {
-      sol: 140, hauteur: 148,
+      sol: 140, hauteur: 148, nez: true,
       legende: "Pieds sur un support, hanches au-dessus des épaules.",
       accessoires: [{ t: "table", x1: 38, x2: 72, y: 86 }],
       poses: [{ hanche: [112, 74], tronc: 79, bras: { c: [120, 139], s: -1 }, jambes: { c: [62, 82], s: -1 } }]
     },
     "fig-monter": {
-      sol: 140, hauteur: 148,
+      sol: 140, hauteur: 148, nez: true,
       legende: "Position de pompe, puis les pieds montent et les mains reculent vers le mur.",
       accessoires: [{ t: "mur", x: 40 }],
       poses: [
@@ -592,13 +592,13 @@ const ILLUSTRATIONS = (() => {
       pauses: [0.6, 0.3, 1.5, 0.3], durees: [1.5, 1.5, 1.5, 1.5]
     },
     "fig-face-mur": {
-      sol: 140, hauteur: 148,
+      sol: 140, hauteur: 148, nez: true,
       legende: "Face au mur, seuls les orteils le touchent.",
       accessoires: [{ t: "mur", x: 40 }],
       poses: [{ ...droit([43, 22], 86), bras: { c: [50, 139], s: 1 } }]
     },
     "fig-decoller": {
-      sol: 140, hauteur: 148,
+      sol: 140, hauteur: 148, nez: true,
       legende: "Les pieds quittent le mur quelques secondes, puis reviennent.",
       accessoires: [{ t: "mur", x: 40 }],
       poses: [
@@ -608,7 +608,7 @@ const ILLUSTRATIONS = (() => {
       pauses: [1, 1.6], duree: 0.9
     },
     "fig-lancer": {
-      sol: 140, hauteur: 148,
+      sol: 140, hauteur: 148, nez: true,
       legende: "Une jambe lance, l'autre suit, les talons se posent contre le mur.",
       accessoires: [{ t: "mur", x: 144 }],
       poses: [
@@ -619,7 +619,7 @@ const ILLUSTRATIONS = (() => {
       pauses: [0.6, 0.1, 1.5], durees: [0.6, 0.6, 1.2]
     },
     "fig-libre": {
-      sol: 140, hauteur: 148,
+      sol: 140, hauteur: 148, nez: true,
       legende: "Le corps bouge un peu : les doigts corrigent sans arrêt.",
       poses: [
         { ...droit([96, 22], 88), bras: { c: [100, 139], s: 1 } },

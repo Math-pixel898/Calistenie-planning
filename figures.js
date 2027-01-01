@@ -1,13 +1,14 @@
 /* =====================================================================
-   FIGURES.JS — l'onglet « Figures » (apprendre le poirier, étape par étape)
+   FIGURES.JS — l'onglet « Figures » (apprendre une figure, étape par étape)
    ---------------------------------------------------------------------
-   Le contenu (étapes, astuces, objectifs) est dans programme.js,
-   partie « figures ». Ici, il n'y a que le fonctionnement.
+   Le contenu (figures, étapes, astuces) est dans figures-programme.js,
+   les dessins dans figures-dessins.js. Ici, seulement le fonctionnement.
 
    Tes essais sont rangés à part :  donnees.figures.poirier
      { journal: [ { date: "2026-12-29", etape: "monter",
                     valeurs: [15, 20, null] } ],
-       validees: { pike: true } }            // validé (ou retiré) à la main
+       validees: { pike: true },             // validé (ou retiré) à la main
+       niveau: { poignets: true } }          // cases cochées de « ai-je le niveau ? »
    Ça ne touche PAS à ton journal d'exercices ni à ta progression.
 
    (Ce fichier utilise les outils de app.js : il est chargé avant lui,
@@ -59,9 +60,22 @@ function enregistrerFigure(idFig, idEtape, valeurs) {
   return vide ? null : essai;
 }
 
+// « Est-ce que j'ai le niveau ? » : une condition est cochée à la main, ou
+// toute seule quand c'est une autre figure de l'app et qu'elle est réussie
+const conditionAuto = cond => !!cond.figure && figureReussie(cond.figure);
+const conditionCochee = (idFig, cond) => conditionAuto(cond) || !!etatFigure(idFig).niveau?.[cond.id];
+
+function cocherCondition(idFig, idCond, oui) {
+  const f = figureModifiable(idFig);
+  if (!f.niveau) f.niveau = {};
+  if (oui) f.niveau[idCond] = true; else delete f.niveau[idCond];
+  sauverDonnees();
+}
+
 // Une étape est validée quand son objectif a été réussi au moins une fois
 // (ou quand tu l'as validée / retirée toi-même avec le bouton)
 function etapeValidee(idFig, etape) {
+  if (etape.type === "niveau") return etape.conditions.every(c => conditionCochee(idFig, c));
   const choix = etatFigure(idFig).validees?.[etape.id];
   if (choix !== undefined) return choix;
   return essaisEtape(idFig, etape.id).some(e => etapeReussie(etape, e.valeurs));
@@ -80,9 +94,17 @@ const prochaineEtape = idFig => PROGRAMME.figures[idFig].etapes.find(e => !etape
 // La figure est réussie quand la dernière étape est validée
 const figureReussie = idFig => etapeValidee(idFig, PROGRAMME.figures[idFig].etapes.at(-1));
 
+// Commencée = au moins un essai noté, une étape validée ou une case cochée
+function figureCommencee(idFig) {
+  const f = etatFigure(idFig);
+  return f.journal.length > 0 || [f.validees, f.niveau].some(o => Object.values(o || {}).some(Boolean));
+}
+
 function texteObjectifEtape(etape) {
+  if (etape.type === "niveau") return `${etape.conditions.length} choses à vérifier`;
   if (etape.type === "reps") return `${etape.objectif} ${etape.mesure}`;
-  return etape.series > 1 ? `${etape.series} tenues de ${etape.objectif} s` : `1 tenue de ${etape.objectif} s`;
+  const cote = etape.cote ? ` par ${etape.cote}` : "";
+  return `${etape.series} tenue${etape.series > 1 ? "s" : ""} de ${etape.objectif} s${cote}`;
 }
 
 const texteValeurs = (etape, valeurs) =>
@@ -165,25 +187,99 @@ function barreProgres(idFig) {
 const texteProgres = idFig => figureReussie(idFig) ? "Figure réussie 🎉"
   : `${nbValidees(idFig)} étape${nbValidees(idFig) > 1 ? "s" : ""} validée${nbValidees(idFig) > 1 ? "s" : ""} sur ${PROGRAMME.figures[idFig].etapes.length}`;
 
+// Le niveau de difficulté : 1 à 4 barres (lisible même sans les couleurs)
+function jaugeNiveau(niveau) {
+  const n = Object.keys(NIVEAUX_FIGURES).indexOf(niveau) + 1;
+  return `<span class="jauge" aria-hidden="true">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? "plein" : ""}"></i>`).join("")}</span>`;
+}
+
+// Le dessin d'une figure = celui de sa dernière étape illustrée (ou « dessin » s'il est précisé)
+const dessinFigure = fig => fig.dessin || fig.etapes.filter(e => e.illustration).at(-1).illustration;
+
+// Petite image fixe : la pose la plus parlante du mouvement
+function vignette(nom) {
+  const spec = ILLUSTRATIONS[nom];
+  const k = spec.vedette ?? spec.poses.length - 1;
+  return `<svg class="illustration" viewBox="${cadreDessin(spec, k).join(" ")}" aria-hidden="true">
+      ${dessinDecor(spec)}<g class="bonhomme">${dessinBonhomme(spec, normaliserPose(spec.poses[k]))}</g></svg>`;
+}
+
+// Dessin animé, cadré tout seul sur le mouvement
+function dessinAnime(nom, legende) {
+  const spec = ILLUSTRATIONS[nom];
+  const cadre = nom.startsWith("f-") ? cadreDessin(spec).join(" ") : `0 0 200 ${spec.hauteur || 125}`;
+  return `<svg class="illustration figure-dessin" viewBox="${cadre}" data-illustration="${nom}" role="img" aria-label="Animation : ${esc(legende)}">
+      ${dessinDecor(spec)}<g class="bonhomme">${dessinBonhomme(spec, poseA(spec, 0))}</g></svg>`;
+}
+
+/* ----- La liste des figures, triée par difficulté ----- */
+let filtreFigures = "tout";  // "tout", "facile", "moyen", "dur" ou "tres-dur"
+let defilementFigures = 0;   // pour revenir au même endroit de la liste
+
+function carteFigure(id) {
+  const fig = PROGRAMME.figures[id];
+  const reussie = figureReussie(id);
+  return `<a class="carte-fig niv-${fig.niveau}" href="#/figure/${id}">
+      <span class="fig-image">${vignette(dessinFigure(fig))}${reussie ? `<span class="fig-reussie">✓ Réussie</span>` : ""}</span>
+      <span class="fig-texte"><strong>${esc(fig.nom)}</strong><span class="doux">${esc(fig.materiel.split(" (")[0])}</span></span>
+      ${!reussie && figureCommencee(id) ? barreProgres(id) : ""}
+    </a>`;
+}
+
+// Les figures que tu travailles en ce moment, tout en haut
+function figuresEnCours() {
+  const ids = Object.keys(PROGRAMME.figures).filter(id => figureCommencee(id) && !figureReussie(id));
+  if (!ids.length) return "";
+  return `<h2 class="section">En cours</h2>` + ids.map(id => {
+    const fig = PROGRAMME.figures[id];
+    return `<a class="carte fig-en-cours niv-${fig.niveau}" href="#/figure/${id}">
+        <span class="fig-image">${vignette(dessinFigure(fig))}</span>
+        <span class="infos"><strong>${esc(fig.nom)}</strong>
+          <span class="doux">La suite : ${esc(prochaineEtape(id).nom)}</span>${barreProgres(id)}</span>
+        <span class="fleche doux">›</span>
+      </a>`;
+  }).join("");
+}
+
 function pageFigures() {
-  const html = Object.entries(PROGRAMME.figures).map(([id, fig]) =>
-    `<a class="carte carte-figure" href="#/figure/${id}">
-        <div class="figure-tete"><span class="figure-emoji">${fig.emoji}</span>
-          <span><strong>${esc(fig.nom)}</strong><br><span class="doux">${esc(fig.but)}</span></span>
-          <span class="fleche doux">›</span></div>
-        ${barreProgres(id)}
-        <div class="doux">${texteProgres(id)}</div>
-      </a>`).join("") + `<p class="doux centre">D'autres figures pourront être ajoutées plus tard.</p>`;
-  return { titre: "Figures", html };
+  const niveaux = Object.entries(NIVEAUX_FIGURES);
+  const boutons = [["tout", { nom: "Tout" }], ...niveaux].map(([cle, n]) =>
+    `<button class="niv-${cle}" data-niveau="${cle}" aria-pressed="${filtreFigures === cle}">${n.nom}</button>`).join("");
+
+  const sections = niveaux.filter(([cle]) => filtreFigures === "tout" || filtreFigures === cle).map(([cle, n]) => {
+    const ids = Object.keys(PROGRAMME.figures).filter(id => PROGRAMME.figures[id].niveau === cle);
+    return `<section class="niv-${cle}">
+        <h2 class="niveau-titre">${jaugeNiveau(cle)} ${n.nom} <span class="doux">${ids.length} figures · ${n.temps}</span></h2>
+        <div class="grille-figures">${ids.map(carteFigure).join("")}</div>
+      </section>`;
+  }).join("");
+
+  const html = `<div class="filtre" role="group" aria-label="Trier par difficulté">${boutons}</div>
+    ${filtreFigures === "tout" ? figuresEnCours() : ""}
+    ${sections}
+    <p class="doux centre figures-note">Choisis-en une ou deux à la fois. Les durées sont des ordres de grandeur : chacun son rythme. Rien ici ne change ton planning ni ta progression.</p>`;
+
+  const defilement = defilementFigures;
+  defilementFigures = 0;
+  return { titre: "Figures", html, defilement, apres: brancherFigures };
+}
+
+function brancherFigures() {
+  document.querySelectorAll("[data-niveau]").forEach(b => b.onclick = () => {
+    filtreFigures = b.dataset.niveau;
+    afficher();
+  });
+  // On retient où tu en étais dans la liste, pour y revenir après
+  document.querySelectorAll('#contenu a[href^="#/figure/"]').forEach(a =>
+    a.addEventListener("click", () => { defilementFigures = window.scrollY; }));
 }
 
 // L'essentiel d'une étape : une phrase et l'animation
 function apercuEtape(etape) {
   const spec = etape.illustration && ILLUSTRATIONS[etape.illustration];
   return `<p>${esc(etape.resume)}</p>
-    ${spec ? `<div class="scene"><svg class="illustration figure-dessin" viewBox="0 0 200 ${spec.hauteur || 125}" data-illustration="${etape.illustration}" role="img" aria-label="Animation : ${esc(etape.nom)}">
-        ${dessinDecor(spec)}<g class="bonhomme">${dessinBonhomme(spec, poseA(spec, 0))}</g></svg></div>
-      <p class="doux petit-texte">${esc(spec.legende)} Dessin simplifié.</p>` : ""}`;
+    ${spec ? `<div class="scene">${dessinAnime(etape.illustration, etape.nom)}</div>
+      <p class="doux petit-texte">${esc(spec.legende || "")} Dessin simplifié.</p>` : ""}`;
 }
 
 // Le détail : comment faire, astuces, erreurs à éviter, vidéos
@@ -197,6 +293,9 @@ function detailsEtape(etape) {
     <p class="doux petit-texte">Vidéos non vérifiées, préfère celles d'un coach.</p>`;
 }
 
+// Une étape qui se fait d'un côté puis de l'autre ?
+const deuxCotes = etape => !!etape.cote || /par (jambe|bras|main|côté|pied)/.test(etape.mesure || "");
+
 // La partie « noter mes essais » d'une étape
 function formulaireEtape(idFig, etape) {
   const valeurs = essaiDuJour(idFig, etape.id)?.valeurs || Array(etape.series).fill(null);
@@ -209,6 +308,7 @@ function formulaireEtape(idFig, etape) {
       : `<button class="bouton" id="fig-chrono">▶ Chrono de ${etape.objectif} s</button>
          <p class="doux petit-texte">D'abord ${PLACEMENT_SECONDES} s pour monter et te placer (« +15 s » s'il t'en faut plus). Ensuite le chrono compte ta tenue et la note tout seul. Redescends au signal.</p>`) : ""}
     <div class="essais">${valeurs.map(champ).join("")}</div>
+    ${deuxCotes(etape) ? `<p class="doux petit-texte">Fais-le des deux côtés et note le moins bon des deux.</p>` : ""}
     <details class="figure-douleur"><summary>J'ai eu une douleur</summary>
       <fieldset class="douleur">
         <legend>Où ?</legend>
@@ -226,15 +326,27 @@ function pageFigure(idFig) {
   if (!fig) return pageIntrouvable();
   const suivante = prochaineEtape(idFig);
   const neuf = etatFigure(idFig).journal.length === 0;
+  const niveau = NIVEAUX_FIGURES[fig.niveau];
+  // Figure réussie : celles qui la demandent deviennent possibles
+  const apresElle = figureReussie(idFig) ? Object.entries(PROGRAMME.figures)
+    .filter(([id, f]) => f.etapes[0].conditions.some(c => c.figure === idFig) && !figureReussie(id)) : [];
 
   const html = `${cartesDouleur()}
+    <div class="carte figure-hero niv-${fig.niveau}">
+      <div class="fig-image">${dessinAnime(dessinFigure(fig), fig.nom)}</div>
+      <div class="figure-infos"><span class="pastille-niveau">${jaugeNiveau(fig.niveau)} ${niveau.nom}</span>
+        <p>${esc(fig.but)}</p><p class="doux">${esc(fig.materiel)}</p></div>
+    </div>
+    ${apresElle.length ? `<div class="carte succes"><h3>Figure réussie 🎉</h3>
+      <p>Elle t'aide pour : ${apresElle.map(([id, f]) => `<a href="#/figure/${id}">${esc(f.nom)}</a>`).join(", ")}.</p></div>` : ""}
     <div class="doux">${texteProgres(idFig)}</div>
     ${barreProgres(idFig)}
-    <div class="carte liste-etapes">${fig.etapes.map((e, k) => {
+    <div class="carte liste-etapes niv-${fig.niveau}">${fig.etapes.map((e, k) => {
       const ok = etapeValidee(idFig, e);
       return `<a class="ligne-etape ${ok ? "validee" : ""} ${e === suivante ? "suivante" : ""}" href="#/figure/${idFig}/${e.id}">
           <span class="num">${ok ? "✓" : k + 1}</span>
           <span class="infos"><strong>${esc(e.nom)}</strong><span class="doux">${ok ? "Validée" : esc(texteObjectifEtape(e))}</span></span>
+          ${e.illustration ? `<span class="mini">${vignette(e.illustration)}</span>` : ""}
           <span class="fleche doux">›</span>
         </a>`;
     }).join("")}</div>
@@ -243,10 +355,48 @@ function pageFigure(idFig) {
       <ul class="figure-liste">${fig.securite.map(s => `<li>${esc(s)}</li>`).join("")}</ul>
       <p class="doux petit-texte">Cette app ne remplace pas un avis médical.</p>
     </details>
-    <p class="doux">⏱️ ${esc(fig.frequence)} ${esc(fig.duree)}</p>`;
+    <details class="carte"><summary>⏱️ Combien de temps, et d'où ça vient</summary>
+      <p>${esc(fig.duree)}</p>
+      <p>${esc(fig.frequence || FREQUENCE_FIGURES)}</p>
+      <p>${esc(FIABILITE_FIGURES[fig.fiabilite])}</p>
+      <ul class="figure-liste">${fig.sources.map(cle => SOURCES_FIGURES[cle]).map(([nom, url]) =>
+        `<li><a href="${url}" target="_blank" rel="noopener noreferrer">${esc(nom)}</a></li>`).join("")}</ul>
+      ${fig.autreNom ? `<p class="doux">Autre nom, utile pour chercher des vidéos : ${esc(fig.autreNom)}.</p>` : ""}
+    </details>`;
 
   return { titre: fig.nom, html, retour: "#/figures",
     apres: () => { brancherDouleurs(); brancherEchauffement({ echauffement: fig.echauffement }); } };
+}
+
+// La première étape : la liste de ce qu'il faut savoir faire avant
+function pageNiveau(idFig, etape) {
+  const fig = PROGRAMME.figures[idFig];
+  const manque = etape.conditions.filter(c => !conditionCochee(idFig, c)).length;
+  const html = `<div class="carte">
+      <h3 class="titre-etape">${esc(etape.nom)}</h3>
+      <p>${esc(etape.resume)}</p>
+      <div class="conditions">${etape.conditions.map(c => {
+        const ok = conditionCochee(idFig, c), auto = conditionAuto(c);
+        const aide = auto ? "Coché tout seul : tu as réussi cette figure."
+          : ok ? "" : c.figure ? `Pas encore ? <a href="#/figure/${c.figure}">Apprendre « ${esc(PROGRAMME.figures[c.figure].nom)} »</a>`
+          : `Pas encore ? ${esc(c.sinon)}`;
+        return `<div class="condition ${ok ? "ok" : ""}">
+            <label><input type="checkbox" data-condition="${c.id}" ${ok ? "checked" : ""} ${auto ? "disabled" : ""}> <span>${esc(c.texte)}</span></label>
+            ${aide ? `<p class="doux">${aide}</p>` : ""}
+          </div>`;
+      }).join("")}</div>
+      ${manque ? `<p class="doux">Encore ${manque} à cocher. Tu peux déjà regarder les autres étapes, mais travaille d'abord ce qui manque.</p>
+          <a class="bouton secondaire" href="#/figure/${idFig}">‹ Retour aux étapes</a>`
+        : `<div class="carte succes figure-validee"><h3>✅ Tu as le niveau !</h3>
+          <a class="bouton" href="#/figure/${idFig}/${fig.etapes[1].id}">Étape 2 : ${esc(fig.etapes[1].nom)}</a>
+          <a class="lien" href="#/figure/${idFig}">‹ Retour aux étapes</a></div>`}
+    </div>`;
+  return { titre: `Étape 1 sur ${fig.etapes.length}`, html, retour: "#/figure/" + idFig, apres: () => {
+    document.querySelectorAll("[data-condition]").forEach(c => c.onchange = () => {
+      cocherCondition(idFig, c.dataset.condition, c.checked);
+      afficher({ garderDefilement: true });
+    });
+  } };
 }
 
 // La page d'une seule étape : explications, chrono et essais
@@ -255,6 +405,7 @@ function pageEtape(idFig, idEtape) {
   const k = fig ? fig.etapes.findIndex(e => e.id === idEtape) : -1;
   if (k < 0) return pageIntrouvable();
   const etape = fig.etapes[k];
+  if (etape.type === "niveau") return pageNiveau(idFig, etape);
   const validee = etapeValidee(idFig, etape);
   const avantManquantes = fig.etapes.slice(0, k).some(e => !etapeValidee(idFig, e));
   const record = recordEtape(idFig, etape.id);
